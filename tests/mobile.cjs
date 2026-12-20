@@ -110,7 +110,8 @@ async function testLibrary(context) {
   }
 
   // 关闭首次访问页面，断开浏览器网络后重新打开应用，排除原有页面内存的影响。
-  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.getRegistration())?.active));
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+  assert.match(await page.locator('#offline-status').textContent(), /可离线使用/);
   await page.close();
   await context.setOffline(true);
   const offline = await context.newPage();
