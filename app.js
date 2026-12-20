@@ -2,6 +2,9 @@
 (() => {
   'use strict';
   const D = window.FitnessData;
+  const model = window.Anatomy;
+  const muscleLabels = window.FormMuscles.labels;
+  const nativeShare = window.webkit?.messageHandlers?.exportBackup;
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,6 +43,7 @@
   let trendRange = 7;
   let exerciseDirty = false;
   let activeExerciseId = null;
+  let selectedMuscles;
   let exerciseBaseline = 'null';
   let toastTimer;
   const numericFields = ['weight','gripLeft','gripRight','duration','activeEnergy','totalEnergy','avgHeartRate','exertion','fatigue','intake'];
@@ -196,14 +200,32 @@
   }
   function renderLibrary() {
     const query = $('#exercise-search').value.trim().toLocaleLowerCase();
-    const exercises = db.exercises.filter(e => (category === '全部' || e.category === category) && (!onlyFavorites || db.favorites.includes(e.id)) && (!query || (e.name+' '+e.equipment+' '+e.category).toLocaleLowerCase().includes(query)));
+    const exercises = db.exercises.filter(e => {
+      if (category !== '全部' && e.category !== category) return false;
+      if (onlyFavorites && !db.favorites.includes(e.id)) return false;
+      if (!query) return true;
+      const {primary, secondary} = model.resolve(e);
+      return [e.name, e.equipment, e.category, model.names([...primary, ...secondary])]
+        .some(text => text.toLocaleLowerCase().includes(query));
+    });
     $('#exercise-count').textContent = `${exercises.length} 个动作${category !== '全部' ? ' · '+category : ''}`;
     $('#exercise-grid').innerHTML = exercises.length ? exercises.map(e => {
-      const index = D.CATEGORIES.indexOf(e.category) % 3;
+      const profile = model.resolve(e);
+      const target = model.names(profile.primary) || '设置肌群';
       const favorite = db.favorites.includes(e.id);
-      return `<article class="exercise-card"><button type="button" class="exercise-open" data-exercise="${escape(e.id)}" aria-label="查看和编辑${escape(e.name)}"><div class="exercise-art art-${index}">${e.gif ? `<img src="${escape(e.gif)}" alt="${escape(e.name)}演示" loading="lazy" decoding="async">` : `<span class="art-icon">${icon('dumbbell')}</span>`}<span class="media-tag">${icon(e.gif || e.video ? 'play' : 'film')}${e.gif || e.video ? '查看演示' : '待添加演示'}</span></div><div class="exercise-info"><span class="category">${escape(e.category)}</span><h3>${escape(e.name)}</h3><p>${escape(e.equipment || '器械待补充')}</p></div></button><button type="button" class="icon-button favorite-button" data-favorite="${escape(e.id)}" aria-label="${favorite ? '取消收藏' : '收藏'}${escape(e.name)}" aria-pressed="${favorite}">${icon('bookmark')}</button></article>`;
+      return `<article class="exercise-card">
+        <button type="button" class="exercise-open" data-exercise="${e.id}" aria-label="${escape(e.name)}，${target}">
+          <span class="preview-pair">${model.preview(profile)}</span>
+          <span class="exercise-info">
+            <span class="category">${escape(e.category)}${e.gif || e.video ? ' · 有演示' : ''}</span>
+            <strong>${escape(e.name)}</strong>
+            <span class="target-label">${target}</span>
+            <span class="equipment">${escape(e.equipment)}</span>
+          </span>
+        </button>
+        <button type="button" class="icon-button favorite-button" data-favorite="${e.id}" aria-label="${favorite ? '取消收藏' : '收藏'}${escape(e.name)}" aria-pressed="${favorite}">${icon('bookmark')}</button>
+      </article>`;
     }).join('') : `<div class="empty-state">${icon('search')}<h3>还没有匹配的动作</h3><p>试试其他名称或分类，<br>也可以添加你自己的训练动作。</p><button type="button" class="button secondary" data-action="reset-filters">清除筛选</button></div>`;
-    $$('#exercise-grid img').forEach(img => img.addEventListener('error', () => { const fallback = document.createElement('span'); fallback.className='art-icon'; fallback.innerHTML=icon('film'); img.replaceWith(fallback); }, {once:true}));
   }
   function renderMedia(exercise) {
     const media = $('#exercise-media'); media.replaceChildren();
@@ -218,15 +240,58 @@
       element.addEventListener('error', () => { const error = document.createElement('div');error.className='media-error'; error.textContent='演示暂时无法加载，请检查下方地址是否为可访问的媒体文件。'; element.replaceWith(error); }, {once:true});
       block.append(element);media.append(block);
     });
-    if (!exercise.gif && !exercise.video) media.innerHTML=`<div class="media-placeholder">${icon('film')}<p>给这个动作留一段演示</p><small>GIF 动图 / MP4 视频</small><button type="button" class="text-button" id="open-media-fields">${icon('plus')}添加演示地址</button></div>`;
+    if (!exercise.gif && !exercise.video && exercise.id) {
+      media.innerHTML=`<div class="media-placeholder"><button type="button" class="text-button" id="open-media-fields">${icon('film')}添加 GIF 或视频</button></div>`;
+    }
+  }
+  function currentProfile() {
+    const preset = model.resolve({id:activeExerciseId, name:$('#exercise-name').value.trim(), category:$('#exercise-category').value});
+    const same = ['primary','secondary'].every(role =>
+      preset[role].length === selectedMuscles[role].length && preset[role].every(key => selectedMuscles[role].includes(key)));
+    return same && preset.mode === selectedMuscles.mode ? preset : selectedMuscles;
+  }
+  function setEditor(editing) {
+    $('#exercise-editor').hidden = !editing;
+    $('#edit-exercise').hidden = editing;
+    $('#save-exercise').hidden = !editing;
+    $('#delete-exercise').hidden = !editing || !activeExerciseId;
+    $('#exercise-notes').hidden = editing || !$('#exercise-notes').textContent;
+    $('#exercise-media').hidden = editing;
+    $('#exercise-dialog').classList.toggle('editing', editing);
+  }
+  function fillExercise(e) {
+    for (const key of ['id','name','category','equipment','description','gif','video']) {
+      $('#exercise-'+key).value = e[key];
+    }
+    $('#exercise-dialog-title').textContent = e.id ? e.name : '添加动作';
+    $('#exercise-meta').textContent = e.id ? [e.category, e.equipment].filter(Boolean).join(' · ') : '';
+    $('#exercise-notes').textContent = e.description;
+    const {mode, primary, secondary} = model.resolve(e);
+    selectedMuscles = {mode, primary:[...primary], secondary:[...secondary]};
+    $('#muscle-mode').value = mode;
+    renderOptions();
+    model.show($('#muscle-panel'), currentProfile());
+    renderMedia(e);
+  }
+  function renderOptions() {
+    const {mode, primary, secondary} = selectedMuscles;
+    $('#muscle-options').innerHTML = Object.entries(muscleLabels).map(([key, name]) =>
+      `<div class="muscle-option"><span>${name}</span>
+        <button type="button" data-assign="primary" data-key="${key}" aria-label="${name}，${model.titles[mode]}" aria-pressed="${primary.includes(key)}">${model.titles[mode]}</button>
+        <button type="button" data-assign="secondary" data-key="${key}" aria-label="${name}，辅助" aria-pressed="${secondary.includes(key)}">辅助</button>
+      </div>`).join('');
   }
   function openExercise(id) {
     const e = db.exercises.find(e => e.id === id) || {id:'',name:'',category:category === '全部' ? '全身' : category,equipment:'',description:'',gif:'',video:''};
     activeExerciseId=id || null; exerciseDirty=false;
     exerciseBaseline=snapshot(db.exercises.find(entry=>entry.id===id));
-    ['id','name','category','equipment','description','gif','video'].forEach(key => $('#exercise-'+key).value=e[key]);
-    $('#exercise-dialog-title').textContent = id ? '动作详情' : '添加动作'; $('#delete-exercise').hidden=!id;
-    $('#media-settings').open=false; showError('#exercise-error','');renderMedia(e);$('#exercise-dialog').showModal();
+    fillExercise(e);
+    setEditor(!id);
+    $('#media-settings').open=false;
+    $('#muscle-settings').open = !id;
+    showError('#exercise-error','');
+    $('#exercise-dialog').showModal();
+    $('#exercise-dialog').scrollTop=0;
   }
   function metricValue(record, metric) { return metric === 'grip' ? grip(record) : metric === 'intake' ? D.intakeTotal(record) : record[metric]; }
   function renderHistory() {
@@ -257,7 +322,18 @@
     $('#trend-chart').innerHTML=`<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape($('#trend-metric').selectedOptions[0].textContent)}，最近 ${trendRange} 天，${points.length} 条记录"><title>已记录数据趋势</title>${grid}${points.length>1?`<path d="${line} L${x(latest.date)},${height-bottom} L${x(first.date)},${height-bottom} Z" fill="#e5efcc" opacity=".7"/><path d="${line}" fill="none" stroke="#5d7c37" stroke-width="2.5" stroke-linejoin="round"/>`:''}${points.map(p=>`<circle cx="${x(p.date)}" cy="${y(p.value)}" r="4.5" fill="#5d7c37" stroke="white" stroke-width="2"><title>${p.date}：${p.value} ${unit}</title></circle>`).join('')}${dates.map(d=>`<text x="${x(d)}" y="${height-10}" text-anchor="middle" fill="#728064" font-size="12">${d.slice(5).replace('-','/')}</text>`).join('')}</svg><details class="chart-data"><summary>查看图表数据</summary><ul>${points.map(p=>`<li>${p.date}：${p.value} ${unit}</li>`).join('')}</ul></details>`;
   }
   function openSettings() { $('#backup-summary').textContent=`${Object.keys(db.records).length} 天记录 · ${db.exercises.length} 个动作 · ${db.favorites.length} 个收藏`;showError('#import-error','');$('#settings-dialog').showModal(); }
-  function download(content,name) { const blob=new Blob([content],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000); }
+  async function download(content,name) {
+    if (nativeShare) return nativeShare.postMessage({content, name});
+    const url = URL.createObjectURL(new Blob([content], {type:'application/json'}));
+    const a = document.createElement('a');
+    a.href=url;
+    a.download=name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    return true;
+  }
 
   hydrateIcons();
   $('#record-date').max=D.localDate();
@@ -324,7 +400,45 @@
   $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.dataset.close==='exercise-dialog'?closeExercise():$('#'+b.dataset.close).close()));
   $('#exercise-dialog').addEventListener('cancel',event=>{event.preventDefault();closeExercise();});
   $('#exercise-dialog').addEventListener('close',()=>{$$('#exercise-media video').forEach(v=>v.pause());});
-  $('#exercise-dialog').addEventListener('click',event=>{if(event.target.closest('#open-media-fields')){$('#media-settings').open=true;$('#exercise-gif').focus();}});
+  $('#exercise-dialog').addEventListener('click',event=>{
+    if (event.target.closest('#open-media-fields')) {
+      setEditor(true);
+      $('#media-settings').open=true;
+      $('#exercise-gif').focus();
+    }
+  });
+  $('#edit-exercise').addEventListener('click', () => {
+    setEditor(true);
+    $('#exercise-editor').scrollIntoView({block:'start'});
+  });
+  $('#muscle-panel').addEventListener('click', event => {
+    const hit = event.target.closest('.muscle-key, [data-muscle][data-role]');
+    if (hit) model.focus($('#muscle-panel'), hit.dataset.key || hit.dataset.muscle);
+  });
+  $('#preview-muscles').addEventListener('click', () => {
+    $('#exercise-dialog').scrollTop = 0;
+    $('#muscle-panel .muscle-key')?.focus({preventScroll:true});
+  });
+  $('#muscle-mode').addEventListener('change', event => {
+    selectedMuscles.mode = event.target.value;
+    renderOptions();
+    model.show($('#muscle-panel'), currentProfile());
+  });
+  $('#muscle-options').addEventListener('click', event => {
+    const button = event.target.closest('[data-assign]');
+    if (!button) return;
+    const {key, assign} = button.dataset;
+    const selected = selectedMuscles[assign].includes(key);
+    for (const role of ['primary','secondary']) {
+      selectedMuscles[role] = selectedMuscles[role].filter(item => item !== key);
+    }
+    if (!selected) selectedMuscles[assign].push(key);
+    for (const option of $$('button', button.parentElement)) {
+      option.setAttribute('aria-pressed', String(option === button && !selected));
+    }
+    exerciseDirty = true;
+    model.show($('#muscle-panel'), currentProfile());
+  });
   $('#exercise-search').addEventListener('input',renderLibrary);
   $('#favorite-filter').addEventListener('click',()=>{onlyFavorites=!onlyFavorites;$('#favorite-filter').setAttribute('aria-pressed',String(onlyFavorites));renderLibrary();});
   $('#category-filters').addEventListener('click',event=>{const b=event.target.closest('[data-category]');if(!b)return;category=b.dataset.category;$$('[data-category]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));renderLibrary();});
@@ -333,13 +447,18 @@
     const fav=event.target.closest('[data-favorite]');if(fav){const id=fav.dataset.favorite;if(await commitMutation(current=>{if(!current.exercises.some(e=>e.id===id)){toast('这个动作已在另一页面删除。');return null;}const favorites=current.favorites.includes(id)?current.favorites.filter(x=>x!==id):[...current.favorites,id];return {...current,favorites};}))renderLibrary();return;}
     const button=event.target.closest('[data-exercise]');if(button)openExercise(button.dataset.exercise);
   });
-  $('#exercise-form').addEventListener('input',()=>exerciseDirty=true);
+  $('#exercise-form').addEventListener('input',event=>{
+    exerciseDirty=true;
+    if (event.target.matches('#exercise-name,#exercise-category')) model.show($('#muscle-panel'), currentProfile());
+  });
   $('#exercise-form').addEventListener('change',()=>exerciseDirty=true);
   $('#exercise-form').addEventListener('submit',async event=>{
     event.preventDefault();
+    if ($('#exercise-editor').hidden) return;
     try{
       const entry={};['id','name','category','equipment','description','gif','video'].forEach(key=>entry[key]=$('#exercise-'+key).value);
       entry.id=activeExerciseId || 'custom-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36));
+      if (currentProfile() === selectedMuscles) entry.muscles = selectedMuscles;
       const normalized=D.normalizeExercise(entry);
       const id=normalized.id, baseline=exerciseBaseline;
       if(!await commitMutation(current=>({...current,exercises:current.exercises.some(e=>e.id===id)?current.exercises.map(e=>e.id===id?normalized:e):[...current.exercises,normalized]}),{
@@ -347,7 +466,7 @@
         message:'另一页面更新了这个动作。保存会用当前编辑内容替换它，其他动作与记录保留。',
         missingMessage:'这个动作已在另一页面删除。保存会根据当前编辑内容重新创建它。'
       }))return;exerciseDirty=false;exerciseBaseline=snapshot(normalized);$('#exercise-dialog').close();renderLibrary();toast('动作已保存');
-    }catch(error){showError('#exercise-error',error.message);}
+    }catch(error){showError('#exercise-error',error.message);$('#exercise-error').scrollIntoView({block:'center'});}
   });
   $('#delete-exercise').addEventListener('click',async()=>{if(!activeExerciseId)return;const id=activeExerciseId,baseline=exerciseBaseline;if(!await confirmAction('删除这个动作？','会移除当前设备中的动作、演示地址和收藏。已放在项目里的媒体文件不受影响。','删除动作'))return;if(await commitMutation(current=>({...current,exercises:current.exercises.filter(e=>e.id!==id),favorites:current.favorites.filter(x=>x!==id)}),{
     read:current=>current.exercises.find(e=>e.id===id),baseline,title:'这个动作已变化',message:'另一页面更新了这个动作。仍要删除最新的动作内容吗？',missingMessage:'这个动作已在另一页面删除。继续将同步删除状态。',okay:'确认删除'
@@ -355,16 +474,17 @@
   $('#trend-metric').addEventListener('change',renderChart);
   $$('[data-range]').forEach(b=>b.addEventListener('click',()=>{trendRange=Number(b.dataset.range);$$('[data-range]').forEach(c=>c.setAttribute('aria-pressed',String(c===b)));renderChart();}));
   $('#history-list').addEventListener('click',event=>{const b=event.target.closest('[data-history-date]');if(b)navigate('today',b.dataset.historyDate);});
-  $('#export-data').addEventListener('click',()=>{
+  $('#export-data').addEventListener('click',async()=>{
     try{
       if(!readLatest()){
         const raw=localStorage.getItem(D.STORAGE_KEY);
         if(raw===null)throw new Error('无法读取可导出的原始数据，请检查浏览器存储权限。');
-        download(raw,'form-recovery-raw-'+D.localDate()+'.json');
+        if (!await download(raw,'form-recovery-raw-'+D.localDate()+'.json')) return;
         showError('#import-error','已导出未经校验的原始数据，便于保留和修复。它可能需要修复后才能重新导入；页面草稿不包含在内。');
         toast('原始数据已导出，现有存储未更改。');return;
       }
-      download(D.exportJSON(db),'form-backup-'+D.localDate()+'.json');toast(dirty?'备份已导出；当前未保存的修改尚未包含。':'备份已导出');
+      if (!await download(D.exportJSON(db),'form-backup-'+D.localDate()+'.json')) return;
+      toast(dirty?'备份已导出，未包含当前草稿。':'备份已导出');
     }catch(error){showError('#import-error',error.message);}
   });
   $('#import-data').addEventListener('click',()=>$('#import-file').click());
@@ -416,7 +536,7 @@
     if($('#exercise-dialog').open && activeExerciseId && !exerciseDirty){
       const current=db.exercises.find(e=>e.id===activeExerciseId);
       if(current){
-        if(snapshot(current)!==exerciseBaseline){['id','name','category','equipment','description','gif','video'].forEach(key=>$('#exercise-'+key).value=current[key]);renderMedia(current);exerciseBaseline=snapshot(current);}
+        if(snapshot(current)!==exerciseBaseline){fillExercise(current);setEditor(!$('#exercise-editor').hidden);exerciseBaseline=snapshot(current);}
         showError('#exercise-error','');
       }else showError('#exercise-error','这个动作已在另一页面删除。当前内容仍保留，点击保存可确认重新创建。');
     }
@@ -428,4 +548,30 @@
   window.addEventListener('pageshow',resumePage);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumePage();});
   setInterval(refreshDay,60000);
+
+  if (nativeShare) {
+    $('#offline-status').textContent = '动作库与记录可离线使用。';
+  } else if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    const status = $('#offline-status');
+    status.textContent = '正在准备离线资源…';
+    navigator.serviceWorker.register('./sw.js', {scope:'./', updateViaCache:'none'}).then(registration => {
+      const worker = registration.installing;
+      const update = () => {
+        if (registration.active) status.textContent = '动作库与记录可离线使用。外部演示需要网络。';
+        else if (worker?.state === 'redundant') status.textContent = '未能缓存应用，请联网后重新打开。';
+      };
+      worker?.addEventListener('statechange', update);
+      update();
+      navigator.serviceWorker.ready.then(update);
+    }, error => { status.textContent = '离线资源注册失败。' + error.message; });
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      const button = $('#install-app');
+      button.hidden=false;
+      button.onclick = async () => {
+        button.hidden=true;
+        await event.prompt();
+      };
+    });
+  }
 })();

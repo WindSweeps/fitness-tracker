@@ -5,3 +5,6 @@ playwright-report/
 form-backup-*.json
 form-recovery-*.json
 *.log
+.work/
+xcuserdata/
+*.xcuserstate

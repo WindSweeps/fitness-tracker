@@ -1,38 +1,43 @@
 # FORM · 体能日志
 
-[打开网页](https://windsweeps.github.io/fitness-tracker/)
+[打开 FORM](https://windsweeps.github.io/fitness-tracker/) · [iPhone 应用安装说明](ios/README.md)
 
-面向手机的个人健身记录网页，使用纯 HTML、CSS、JavaScript，可直接部署至 GitHub Pages，无构建步骤与第三方运行时依赖。
+## 在手机上使用
 
-## 功能
+- **主屏幕版**。用 iPhone 的 Safari 打开 FORM，在分享菜单中选择「添加到主屏幕」。支持网页应用安装的浏览器也可以在「数据与备份」中选择「安装体能日志」。首次从主屏幕打开时保持联网，等「数据与备份」显示「动作库与记录可离线使用」后，即可断网重开。
+- **iPhone 应用**。在 Mac 上用 Xcode 打开 [FORM 工程](ios/FORM.xcodeproj)，选定开发团队和目标 iPhone，按[安装说明](ios/README.md)完成签名和安装。应用支持 iOS 16 及以上版本，安装包内置记录、趋势和动作库。
 
-- **今日**：按日期记录体重、左右手握力、训练类型、训练时长、活动能量、全天总消耗、训练平均心率、训练努力程度、主观疲劳等级与备注。
-- **摄入估算**：直接填写全天 kcal，或按餐填写估算并加总。全天手动填写值优先，避免重复计算。
-- **动作库**：8 个分类、24 个初始占位条目，支持搜索、收藏、新增、编辑和删除。名称只是框架，不代表已经提供完整动作教学。
-- **演示**：每个动作留有 GIF / 图片和视频文件地址，可播放自备媒体。
-- **趋势**：最近 7 / 30 / 90 天的体重、握力最高值、活动能量、摄入估算、疲劳变化；日历记录可以返回修改。
-- **备份**：导出 JSON、导入合并、重复内容替换前确认。没有示例健康数值混入真实记录。
+## 查看动作和肌群
 
-## 数据存在哪里
+动作库包含 8 个分类、24 个内置动作，人体正面和背面模型共标注 23 个肌群。可以用动作、肌肉或器械名称搜索，也可以按分类或收藏筛选。
 
-健康记录、动作编辑与收藏保存于当前浏览器 `localStorage` 的 `fitness-tracker:v1`。不会上传到 GitHub，不支持自动跨设备同步。更换设备、域名、浏览器或清除网站数据前，请在「数据与备份」导出 JSON；新设备再导入。
+打开动作，轻点肌群名称或模型上已标注的部位即可定位，再次轻点取消。力量与体能动作区分「主要发力」和「辅助与稳定」。拉伸动作标明牵伸目标，关节活动标明主要涉及的肌群。模型按常见做法概括分工，实际发力随动作变化，未测量个人的肌肉激活强度。
 
-Apple Watch 指标目前需要手动录入。这是静态网页，不声明连接 Apple 健康或自动获取手表记录。[Apple 官方 HealthKit 配置说明](https://developer.apple.com/documentation/xcode/configuring-healthkit-access)说明了原生应用的能力与授权机制。
+选择「添加动作」，填写名称、分类和器械。在「设置肌群」中选择动作类型和对应肌群，点击「查看肌肉模型」核对位置，最后点击「保存动作」。已有动作可在详情中「编辑」。
 
-所有指标均可选填，空白与数值 `0` 分开保存。疲劳和努力程度为个人记录，不生成健康诊断或热量目标。活动能量是全天总消耗的一部分，二者不相加；网页也不把摄入减活动能量标为热量盈亏。
+动作分类和分工参考 [StrengthLog 动作目录](https://www.strengthlog.com/exercise-directory/)、OpenStax 的[上肢肌肉](https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs)和[下肢肌肉](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs)，以及 Cleveland Clinic 的[腹部肌肉功能](https://my.clevelandclinic.org/health/body/21755-abdominal-muscles)和[波比跳](https://health.clevelandclinic.org/how-to-do-burpee)。核心与灵活性动作参考 [HSS 核心训练与髋屈肌拉伸](https://www.hss.edu/health-library/move-better/core-strengthening-exercises)、[剑桥大学医院胸椎活动练习](https://www.cuh.nhs.uk/patient-information/thoracic-spine-exercises/)和 [NHS 踝背屈练习](https://www.opalreturntowork.nhs.uk/exercises/knee-to-wall-stretch/)。
+
+## 记录与趋势
+
+在「今日」按日期填写体重、左右手握力、训练类型、时长、消耗、心率、训练努力程度、主观疲劳等级和备注。足球排在训练类型首位。Apple Watch 指标需要手动填写。全天总消耗已包含活动能量。
+
+各项均可留空，空白和数值 `0` 分开保存。摄入能量可以按餐估算并合计，直接填写全天摄入量时以该数值为准。在「趋势」查看最近 7 天、30 天或 90 天的变化，点击每日记录可以返回修改。
+
+## 迁移与备份
+
+记录、动作和收藏保存在本机，使用 `localStorage` 的 `fitness-tracker:v1`。浏览器、主屏幕版和 iPhone 应用可能使用独立存储，数据不会自动同步。
+
+1. 在原入口保存当前修改，打开「数据与备份」，选择「导出备份」。在 iPhone 应用的系统分享面板中选择「存储到『文件』」。
+2. 在新入口打开「数据与备份」，选择「导入备份」并选取 JSON 文件。已有内容会合并，同一天的记录或同一动作存在差异时会先提示确认替换。
+3. 核对历史记录、收藏、自建动作和肌群标注。备份只保留媒体地址，演示文件需另行保存。
 
 ## 放入自己的 GIF / 视频
 
-1. 把文件放进 `assets/media/`，例如 `assets/media/squat.gif`、`assets/media/squat.mp4`。
-2. 提交并推送到 GitHub，等待 Pages 更新。
-3. 打开动作卡片，在「GIF 与视频」填写对应相对路径，也可填写可访问的 HTTPS 媒体文件直链。
-4. 点击「保存动作」。这一步保存在当前设备；导出备份可带走这些地址。
+在动作详情中选择「编辑」，展开「GIF 与视频」，填写指向图片或视频文件的 HTTPS 直链并保存。外部演示需要联网，视频建议使用 MP4（H.264）。
 
-视频推荐 MP4（H.264）；具体播放支持取决于浏览器。网页链接不是视频文件直链，不支持把普通视频平台页面当作 MP4 播放。媒体可能通过外部地址加载，因此请使用可信来源。
+如需随应用提供素材，将文件放入 `assets/media/`，在动作中填写相对路径，例如 `assets/media/squat.gif`。网页需要重新发布，iPhone 应用需要重新构建安装。网页离线缓存默认不含这些演示文件。
 
-如果希望所有新设备默认带有演示，修改 `data.js` 中 `catalog` 的对应动作。现有设备已有的动作库不会被静默覆盖，可在动作编辑中更新。GIF / 视频文件本身不包含在 JSON 备份中。
-
-GitHub Pages 网站和此仓库中的媒体是公开的，请只提交希望公开的代码与教学素材；不要将个人记录备份提交到仓库。
+GitHub Pages 和此仓库中的素材公开可见。请将个人备份和私人视频保留在仓库之外。
 
 ## 本地运行
 
@@ -40,13 +45,13 @@ GitHub Pages 网站和此仓库中的媒体是公开的，请只提交希望公�
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-打开 `http://127.0.0.1:8765`。推荐使用 HTTP 本地预览；`file://` 下的存储行为可能因浏览器而异。
+在仓库根目录启动服务后，打开 `http://127.0.0.1:8765/`。
 
 ## GitHub Pages
 
-在仓库 Settings → Pages 中选择 **Deploy from a branch**，分支 `codex/publish`，目录 `/ (root)`。入口为 `index.html`，`.nojekyll` 用于直接提供静态资源。所有应用资源采用相对路径，适配仓库子路径。
+网页由 HTML、CSS 和 JavaScript 组成，无需构建。在仓库 Settings → Pages 中选择 **Deploy from a branch**，分支 `codex/publish`，目录 `/ (root)`。入口为 `index.html`，`.nojekyll` 用于直接提供静态资源。应用资源采用相对路径，适配仓库子路径。
 
-[GitHub Pages 官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
+每次更新已缓存的网页文件时，递增 [sw.js](sw.js) 中 `version` 的版本后缀。增删离线资源时同步调整 `resources`。新资源下载完成后，保存草稿并关闭所有旧页面与主屏幕版，再次打开即可使用新版。缓存版本与个人数据的存储键相互独立。
 
 ## 验证
 
@@ -54,11 +59,12 @@ python3 -m http.server 8765 --bind 127.0.0.1
 node --test tests/data.test.cjs
 ```
 
-浏览器集成检查需要 Playwright 与 Chrome。先启动本地服务，再执行：
+浏览器检查需要 Playwright 和 Chrome。在本地服务保持运行时，另开终端进入仓库根目录，指定实际入口并执行下列命令。
 
 ```sh
-node tests/browser.cjs
-node tests/regression.cjs
+export FORM_TEST_URL=http://127.0.0.1:8765/
+node tests/mobile.cjs
+node tests/transfer.cjs
 ```
 
-可通过 `CHROME_EXECUTABLE` 指定 Chrome 路径，`FORM_TEST_URL` 指定测试地址。集成检查使用独立临时浏览器上下文，测试记录不写入用户浏览器或仓库。
+如需指定 Chrome 可执行文件路径，设置 `CHROME_EXECUTABLE`。两个检查均在 `.work/` 下创建独立浏览器环境。`mobile.cjs` 检查触屏交互、不同宽度下的布局、肌群定位和断网重开。`transfer.cjs` 检查自建动作、肌群编辑、导出和导入恢复。两者均针对网页入口。

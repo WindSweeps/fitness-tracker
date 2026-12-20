@@ -1,0 +1,180 @@
+/* 共用手机与桌面版的文字层级 */
+:root {
+  font-size: 100%;
+  --caption: .75rem;
+  --body: 1.125rem;
+  --heading: 1.5rem;
+  --title: 1.875rem;
+  --target: #c64327;
+  --support: #206a67;
+  --muted: #56645a;
+}
+body { text-autospace:normal; font-size:var(--body); }
+body :is(h1,.page-heading h1) { font-size:var(--title); }
+body :is(h2,h3,p,button,summary,legend,small,strong,input,select,textarea,.field>span,.training-fieldset legend,.field input,.field select,.field textarea,.chart-toolbar select,.meal-row .field input,.range-selector button,.history-info strong,.exercise-info strong,.settings-action strong,.extra-fields summary,.media-settings summary,.sidebar-bottom .text-button,.fatigue-scale button,.primary-nav button,.trend-summary strong,.date-input-wrap input,.sheet-body .field input,.chart-empty p,.confirm-dialog p,.confirm-dialog .button,.delete-record-row .text-button),
+body .summary-card #jump-to-form {
+  font-size:var(--body);
+}
+body :is(.eyebrow, .desktop-label, .muted, .status-badge, .topbar .mobile-brand>span, .small-label,
+  .summary-top .small-label, .summary-headline p, .summary-note, .summary-metric p, .summary-metric small,
+  .week-card .muted, .week-day>span, .local-note p, .local-note button, .section-heading p, .section-number,
+  .input-unit>span, .watch-label, .field-help, .extra-fields summary .muted, .scale-labels, .save-bar>span,
+  .trend-summary p, .trend-summary .trend-value small, .chart-empty small, .history-date small, .history-heading .muted,
+  .library-count .muted, .exercise-info .category, .settings-action small,
+  .info-note p, .media-block p, .meal-total, .backup-summary, .form-error, .alert, .brand small,
+  .sheet .field-help, .training-fieldset legend .muted, .chart-data summary, .model-help, .equipment,
+  .legend, figcaption, .toast, .completion-ring>span span, .history-info p, .nav-label) { font-size:var(--caption); }
+body :is(.page-heading h1,.sheet-header h2,.summary-headline strong,.history-date strong,.trend-value,
+  .trend-summary .trend-value,.summary-metric strong,.brand,.confirm-dialog h2) { font-size:var(--heading); }
+body .page-heading h1, body .topbar .mobile-brand { font-size:var(--title); }
+body .today-shortcut { font-size:var(--caption) !important; }
+body :is(.section-heading h2,.history-heading h2,.week-card h2,.completion-ring>span,.settings-intro p,.empty-state h3,.empty-state p) { font-size:var(--body); }
+body .week-strip .week-day strong { font-size:var(--caption); }
+body .brand-mark { font-size:2.25rem; }
+body .field input, body .field select { padding-inline:10px; }
+body .input-unit input { padding-right:46px; }
+body .body-grid .input-unit input { padding-right:30px; }
+body .date-input-wrap input { width:166px; }
+body .date-bar .icon-button, body .topbar .icon-button, body .favorite-button { width:44px; height:44px; }
+body .type-chip, body .category-filters button, body .range-selector button { min-height:44px; }
+body .category-filters button { font-size:var(--body); padding:8px 12px; }
+body .category-filters { margin:12px 0 18px; gap:4px; }
+body .category-filters button[aria-pressed=true] { box-shadow:inset 0 0 0 1px #617c46; }
+body .library-count { margin-bottom:12px; flex-wrap:wrap; }
+body :is(.button, .settings-action, .summary-card #jump-to-form) { min-height:44px; }
+body .search-box { min-width:0; }
+body .chart-toolbar, body .save-bar, body .confirm-actions, body .sheet-footer { flex-wrap:wrap; }
+body .chart-toolbar label { min-width:0; }
+body .chart-toolbar select { width:100%; }
+body .save-bar>span { flex:1 1 80px; }
+body .save-bar:has(#save-record:disabled) { display:none; }
+body .daily-form { min-width:0; }
+body .sheet-header { top:0; padding-block:14px; }
+body .sheet-header>div { min-width:0; }
+body .sheet-header h2, body .exercise-info, #exercise-meta, #exercise-notes { overflow-wrap:anywhere; }
+body .sheet-footer { padding-top:10px; padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+body:has(dialog[open]) { overflow:hidden; }
+body dialog.sheet { overscroll-behavior:contain; max-height:calc(100dvh - 18px - env(safe-area-inset-top)); }
+body .sheet-header h2 { max-height:20dvh; overflow:auto; }
+#exercise-meta { margin-top:4px; max-height:8dvh; overflow:auto; }
+#exercise-meta:empty { display:none; }
+#exercise-dialog { width:min(590px,100%); }
+#exercise-dialog .sheet-footer { justify-content:flex-end; }
+#exercise-dialog #delete-exercise { margin-right:auto; }
+#exercise-dialog:not(.editing) .sheet-footer { display:none; }
+#exercise-dialog:not(.editing) .sheet-header { padding-right:12px; }
+#exercise-dialog .sheet-header #edit-exercise { margin-left:auto; flex:none; }
+#exercise-editor { scroll-margin:125px; display:grid; gap:18px; }
+#exercise-notes { white-space:pre-wrap; padding:16px 0; border-top:1px solid var(--line); }
+#exercise-dialog .media-placeholder { min-height:52px; border:0; background:transparent; align-items:start; }
+#exercise-media { margin:0; }
+#exercise-media:not(:empty) { margin-top:12px; }
+#muscle-settings { border-block:1px solid var(--line); padding:8px 0; }
+#muscle-settings summary { padding:10px 0; min-height:44px; cursor:pointer; font-weight:600; }
+#muscle-settings .field { margin:10px 0; }
+.muscle-option { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; border-top:1px solid var(--line); padding:8px 0; }
+.muscle-option button { min-height:44px; padding:7px 10px; border-radius:10px; background:#eff2ed; }
+.muscle-option [aria-pressed=true] { color:white; font-weight:650; }
+.muscle-option [data-assign=primary][aria-pressed=true] { background:var(--target); }
+.muscle-option [data-assign=secondary][aria-pressed=true] { background:var(--support); }
+.muscle-option [aria-pressed=true]::before { content:"✓ "; }
+body .exercise-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,308px),1fr)); gap:12px; }
+body .exercise-card { border-color:#dfe5dd; border-radius:18px; }
+body .exercise-open { display:grid; grid-template-columns:126px 1fr; align-items:center; gap:14px; padding:12px; height:100%; }
+body .exercise-open:focus-visible { outline-offset:-4px; }
+body .exercise-card:hover { transform:none; }
+body .favorite-button { top:4px; right:6px; border-radius:12px; }
+body .favorite-button svg { width:20px; height:20px; }
+body .exercise-info { display:grid; gap:4px; padding:0; min-width:0; }
+body .exercise-info .category { margin:0; padding-right:36px; color:var(--muted); min-height:26px; }
+.exercise-info strong { line-height:1.4; }
+.equipment { color:var(--muted); }
+.target-label { line-height:1.5; color:#92371f; }
+.legend, .legend>span, .muscle-group h3 { display:flex; gap:8px; align-items:center; }
+.legend { gap:14px; color:var(--muted); }
+[data-group=primary] { --zone:var(--target); }
+[data-group=secondary] { --zone:var(--support); }
+.legend>span::before, .muscle-group h3::before { content:""; width:10px; height:10px; background:var(--zone); border-radius:50%; }
+.legend>[data-group=secondary]::before, .muscle-group[data-group=secondary] h3::before { border-radius:2px; }
+.preview-pair, .muscle-figures {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center;
+  background:#f2f5f1; padding:8px 5px; border-radius:12px;
+}
+.preview-pair { align-self:stretch; }
+.muscle-figures { padding:14px 6px 10px; margin-bottom:18px; border-radius:17px; }
+.muscle-figures figure { margin:0; text-align:center; }
+.muscle-figures figure+figure { border-left:1px solid #dae3db; }
+.muscle-figures figcaption { color:#4e6053; margin-top:5px; }
+.anatomy-figure { display:block; width:100%; max-height:314px; margin:auto; fill:#cbd6d1; stroke:#f4f7f4; stroke-width:1.25; stroke-linejoin:round; }
+.preview-pair svg.anatomy-figure { width:100%; height:auto; stroke-width:1.05; }
+.anatomy-figure .body-outline { fill:#e1e8e4; stroke:#99aaa0; stroke-width:1.2; }
+.anatomy-figure .joint { fill:none; stroke:#a2b4ac; stroke-linecap:round; }
+.anatomy-figure [data-role=primary] { fill:var(--target); }
+.anatomy-figure [data-role=secondary] { fill:var(--support); }
+.muscle-figures [data-role] { cursor:pointer; }
+.anatomy-figure .subdued { fill:#bdccc4; }
+.anatomy-figure .spotlight { stroke:#24312a; stroke-width:2; }
+.muscle-group { margin:16px 0; }
+.muscle-group h3 { margin-bottom:8px; }
+.muscle-group>div { display:flex; flex-wrap:wrap; gap:8px; }
+.muscle-key { border:1px solid #d8e1dc; background:white; border-radius:12px; min-height:44px; padding:6px 12px; color:var(--zone); }
+.muscle-key[aria-pressed=true] { color:white; background:var(--zone); border-color:var(--zone); box-shadow:0 0 0 2px white,0 0 0 4px var(--zone); }
+.muscle-note { padding-block:14px; line-height:1.65; border-block:1px solid var(--line); }
+.model-help { color:var(--muted); margin-top:12px; }
+#install-app { margin-top:16px; }
+
+@media (max-width:760px) {
+  body main { padding-top:env(safe-area-inset-top); padding-bottom:calc(106px + env(safe-area-inset-bottom)); }
+  body .sidebar .primary-nav button { font-size:var(--caption); }
+  body .sidebar { padding-inline:12px; }
+  body .page-heading { flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  body .topbar { margin-bottom:10px; }
+  body .daily-form { padding-bottom:80px; }
+  body .exercise-grid { grid-template-columns:1fr; }
+  body .category-filters { display:flex; flex-wrap:wrap; gap:4px; }
+  body .category-filters button { padding-inline:10px; }
+  body .exercise-open { grid-template-columns:38% 1fr; }
+  body .exercise-info { padding-block:3px; }
+  body .summary-metrics .summary-metric strong { font-size:var(--body); }
+  body .sheet-body { padding:16px; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
+  body .chart-toolbar { justify-content:space-between; gap:12px; }
+  body .range-selector button { padding-inline:10px; }
+  body .chart-toolbar label { flex:1 1 156px; }
+  body .section-heading { margin-bottom:16px; }
+  body .section-heading p { margin-top:5px; }
+  body .form-section { margin-bottom:12px; }
+  body .sheet-header { padding-inline:16px; }
+  body .summary-metric p { white-space:normal; }
+  body .meal-row { grid-template-columns:minmax(0,1fr) minmax(104px,.9fr) 36px; }
+  body .alert { overflow-wrap:anywhere; }
+}
+@media (max-width: 440px) {
+  body .body-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body .body-grid .weight-field { grid-column:span 2; }
+  .muscle-option { grid-template-columns:minmax(64px,1fr) auto auto; }
+  .muscle-option button { padding-inline:6px; }
+  body .date-bar { flex-wrap:wrap; }
+  body .settings-action small { font-size:var(--caption); }
+}
+@media (max-width: 360px) {
+  body .exercise-open { gap:10px; padding:10px; }
+  body .search-box { padding-inline:10px; gap:6px; }
+  body .summary-metrics { grid-template-columns:1fr 1fr; }
+  body .summary-metric strong, body .summary-metric small { display:inline; }
+  body .summary-metric small { margin-left:4px; }
+  body .muscle-option { grid-template-columns:1fr 1fr; }
+  body .muscle-option span { grid-column:1/-1; }
+}
+@media (max-height: 490px) {
+  body .sheet-header { position:static; }
+  body .save-bar { position:static; }
+  body .sidebar { padding-bottom:env(safe-area-inset-bottom); }
+}
+@media (min-width:761px) {
+  body .sidebar { padding-left:max(18px,env(safe-area-inset-left)); }
+  body main { padding-right:max(30px,env(safe-area-inset-right)); }
+}
+@media (prefers-contrast:more) {
+  .anatomy-figure { stroke:#fff; }
+  .anatomy-figure .body-outline { stroke:#34473e; }
+}

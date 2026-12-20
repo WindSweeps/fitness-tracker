@@ -24,10 +24,10 @@
  */
 (function (root, factory) {
   "use strict";
-  const api = factory();
+  const api = factory(root ? root.FormMuscles : require("./muscles.js"));
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.FitnessData = api;
-})(typeof window !== "undefined" ? window : null, function () {
+})(typeof window !== "undefined" ? window : null, function (muscles) {
   "use strict";
 
   const STORAGE_KEY = "fitness-tracker:v1";
@@ -40,7 +40,8 @@
     "activeEnergy", "totalEnergy", "avgHeartRate", "exertion", "fatigue",
     "intake", "meals", "notes", "updatedAt"
   ];
-  const EXERCISE_KEYS = ["id", "name", "category", "equipment", "description", "gif", "video"];
+  const EXERCISE_KEYS = ["id", "name", "category", "equipment", "description", "gif", "video", "muscles"];
+  const muscleKeys = Object.keys(muscles.labels);
   const NUMBER_RULES = Object.freeze({
     weight: [20, 400], gripLeft: [0, 200], gripRight: [0, 200], duration: [0, 1440],
     activeEnergy: [0, 30000], totalEnergy: [0, 30000], avgHeartRate: [20, 250],
@@ -230,6 +231,17 @@
     return url;
   }
 
+  function normalizeMuscles(value) {
+    plainObject(value, "动作肌群");
+    keysOnly(value, ["mode", "primary", "secondary"], "动作肌群");
+    if (!["strength", "stretch", "mobility"].includes(value.mode)) fail("肌群", "请选择动作类型");
+    const primary = uniqueStrings(value.primary, "目标肌群", muscleKeys);
+    const secondary = uniqueStrings(value.secondary, "辅助肌群", muscleKeys);
+    if (primary.some(key => secondary.includes(key))) fail("肌群", "同一肌群只能选择一种作用");
+    if (!primary.length && secondary.length) fail("肌群", "请先选择目标肌群");
+    return {mode:value.mode, primary, secondary};
+  }
+
   function normalizeExercise(value) {
     plainObject(value, "动作");
     keysOnly(value, EXERCISE_KEYS, "动作");
@@ -241,7 +253,8 @@
       equipment: stringValue(value.equipment === undefined ? "" : value.equipment, "动作.equipment", 120, true),
       description: stringValue(value.description === undefined ? "" : value.description, "动作.description", 2000, true),
       gif: safeMediaURL(value.gif === undefined ? "" : value.gif),
-      video: safeMediaURL(value.video === undefined ? "" : value.video)
+      video: safeMediaURL(value.video === undefined ? "" : value.video),
+      ...(own(value, "muscles") ? {muscles: normalizeMuscles(value.muscles)} : {})
     };
   }
 

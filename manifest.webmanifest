@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "FORM 体能日志",
+  "short_name": "FORM",
+  "description": "记录每日状态，查看训练动作与目标肌群",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eff2ed",
+  "theme_color": "#eff2ed",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "maskable"}
+  ]
+}
