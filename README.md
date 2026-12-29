@@ -9,13 +9,19 @@
 
 ## 查看动作和肌群
 
-动作库包含 8 个分类、24 个内置动作，人体正面和背面模型共标注 23 个肌群。可以用动作、肌肉或器械名称搜索，也可以按分类或收藏筛选。
+动作库包含 8 个分类、41 个内置动作，人体正面和背面模型共标注 23 个肌群。可以用动作、肌肉或器械名称搜索，也可以按分类或收藏筛选。搜索「硬拉」可分别查看传统硬拉、举重硬拉和罗马尼亚硬拉。输入「蝴蝶机夹胸」或 `Pec Fly` 可找到同一动作。
+
+本版把举重硬拉按翻铃握距、抓举支撑按颈后宽握下潜接杠、大剪刀下拉按分动式器械下拉、吕小军飞鸟按过头侧平举收录。髋飞机归在「灵活性」，也可搜索 `Hip Airplane`。
 
 打开动作，轻点肌群名称或模型上已标注的部位即可定位，再次轻点取消。力量与体能动作区分「主要发力」和「辅助与稳定」。拉伸动作标明牵伸目标，关节活动标明主要涉及的肌群。模型按常见做法概括分工，实际发力随动作变化，未测量个人的肌肉激活强度。
 
 选择「添加动作」，填写名称、分类和器械。在「设置肌群」中选择动作类型和对应肌群，点击「查看肌肉模型」核对位置，最后点击「保存动作」。已有动作可在详情中「编辑」。
 
 动作分类和分工参考 [StrengthLog 动作目录](https://www.strengthlog.com/exercise-directory/)、OpenStax 的[上肢肌肉](https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs)和[下肢肌肉](https://openstax.org/books/anatomy-and-physiology-2e/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs)，以及 Cleveland Clinic 的[腹部肌肉功能](https://my.clevelandclinic.org/health/body/21755-abdominal-muscles)和[波比跳](https://health.clevelandclinic.org/how-to-do-burpee)。核心与灵活性动作参考 [HSS 核心训练与髋屈肌拉伸](https://www.hss.edu/health-library/move-better/core-strengthening-exercises)、[剑桥大学医院胸椎活动练习](https://www.cuh.nhs.uk/patient-information/thoracic-spine-exercises/)和 [NHS 踝背屈练习](https://www.opalreturntowork.nhs.uk/exercises/knee-to-wall-stretch/)。
+
+动作变式参考 Catalyst Athletics 的[潘德雷划船](https://www.catalystathletics.com/exercise/867/Pendlay-Row/)、[举重硬拉](https://www.catalystathletics.com/exercise/176/Clean-Deadlift/)、[高翻](https://www.catalystathletics.com/exercise/67/Power-Clean/)、[高抓](https://www.catalystathletics.com/exercise/61/Power-Snatch/)、[抓举支撑](https://www.catalystathletics.com/exercise/80/Snatch-Balance/)、[过头蹲](https://www.catalystathletics.com/exercise/79/Overhead-Squat/)、[过头侧平举](https://www.catalystathletics.com/exercise/865/Overhead-Lateral-Raise/)和[单臂下压](https://www.catalystathletics.com/exercise/898/Single-Arm-Rope-Tricep-Pushdown/)。
+
+器械和核心动作参考 Hammer Strength 的[分动式下拉](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown)和[器械划船](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row)、ACE 的[推胸和夹胸](https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/)和[抗旋转训练](https://www.acefitness.org/resources/pros/expert-articles/5625/7-exercises-to-create-an-anti-rotation-progression-sequence/)。髋飞机的肌群标注参考[臀肌肌电研究摘要](https://pubmed.ncbi.nlm.nih.gov/40152281/)。
 
 ## 记录与趋势
 
@@ -26,6 +32,8 @@
 ## 迁移与备份
 
 记录、动作和收藏保存在本机，使用 `localStorage` 的 `fitness-tracker:v1`。浏览器、主屏幕版和 iPhone 应用可能使用独立存储，数据不会自动同步。
+
+旧版设备打开新版后自动补入本次新增动作，保留原来的编辑、收藏和删除。旧版备份可以在新版导入。新版备份包含动作库更新标记，请在新版应用中恢复。
 
 1. 在原入口保存当前修改，打开「数据与备份」，选择「导出备份」。在 iPhone 应用的系统分享面板中选择「存储到『文件』」。
 2. 在新入口打开「数据与备份」，选择「导入备份」并选取 JSON 文件。已有内容会合并，同一天的记录或同一动作存在差异时会先提示确认替换。

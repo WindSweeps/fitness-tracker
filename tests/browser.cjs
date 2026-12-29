@@ -66,7 +66,7 @@ const D = require('../data.js');
     assert.equal(await page.locator('#trend-chart circle').count(),2);
     await screenshot('mobile-trends');
     // Library filter, blank media, safe text, custom entry, favorites.
-    await click('[data-view="library"]'); assert.equal(await page.locator('.exercise-card').count(),24);
+    await click('[data-view="library"]'); assert.equal(await page.locator('.exercise-card').count(),D.catalog.length);
     await click('[data-category="腿部"]');
     assert.ok(await page.locator('.exercise-card').count()>0);
     await page.locator('#exercise-search').fill('不存在的动作');
@@ -80,7 +80,7 @@ const D = require('../data.js');
     await page.locator('#exercise-description').fill('仅测试数据');
     await page.locator('#exercise-form button[type=submit]').click();
     await page.locator('#exercise-dialog').waitFor({state:'hidden'});
-    assert.equal(await page.locator('.exercise-card').count(),25);
+    assert.equal(await page.locator('.exercise-card').count(),D.catalog.length+1);
     const custom = (await readDB()).exercises.find(e=>e.name.startsWith('测试动作'));
     await click(`[data-favorite="${custom.id}"]`); await click('#favorite-filter');
     assert.equal(await page.locator('.exercise-card').count(),1);

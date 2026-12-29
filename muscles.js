@@ -38,6 +38,74 @@
   }
 
   const profiles = Object.freeze({
+    "pendlay-row": profile(
+      ["lats", "midBack", "traps"], ["rearDelts", "biceps", "erectors", "forearms"],
+      "躯干接近水平，背部肌群带动双肘向后，将杠铃拉向上腹部。每次让杠铃在地面停稳后重新起拉。"
+    ),
+    "conventional-deadlift": profile(
+      ["glutes", "hamstrings", "quads"], ["erectors", "lats", "abs", "forearms"],
+      "双手在双腿外侧握杠。杠铃从地面起拉，股四头肌伸膝，臀大肌和腘绳肌群伸髋，直至站直。"
+    ),
+    "clean-deadlift": profile(
+      ["quads", "glutes"], ["hamstrings", "erectors", "lats", "abs", "forearms"],
+      "采用翻铃握距和起始姿势。蹬地时肩膀和髋部一起上升，杠铃过膝后贴近大腿，伸髋站直。"
+    ),
+    "power-clean": profile(
+      ["quads", "glutes"], ["hamstrings", "calves", "traps", "erectors", "abs", "frontDelts"],
+      "从地面起拉，蹬地伸髋使杠铃加速，迅速转肘向前，在浅蹲位用肩前侧接稳杠铃，再站直。"
+    ),
+    "power-snatch": profile(
+      ["quads", "glutes"], ["hamstrings", "calves", "traps", "serratus", "triceps", "abs"],
+      "宽握起拉，蹬地伸髋后迅速下潜，双臂伸直，在浅蹲位将杠铃接稳在头顶，再站直。"
+    ),
+    "snatch-balance": profile(
+      ["quads", "glutes", "triceps"], ["traps", "serratus", "sideDelts", "abs", "erectors"],
+      "宽握杠铃置于颈后上背。短促屈膝蹬伸后迅速下蹲，同时伸肘，在蹲底将杠铃撑稳在头顶，再起身。"
+    ),
+    "overhead-squat": profile(
+      ["quads", "glutes"], ["adductors", "traps", "serratus", "triceps", "abs", "erectors"],
+      "开始前先在头顶撑稳杠铃。双肘保持伸直，肩带稳定杠铃，髋膝屈伸完成下蹲和起身。"
+    ),
+    "incline-machine-press": profile(
+      ["pecs"], ["frontDelts", "triceps"],
+      "沿器械轨迹向前上方推。胸大肌靠近锁骨的部分和三角肌前束带动上臂，肱三头肌协助伸肘。"
+    ),
+    "decline-machine-press": profile(
+      ["pecs"], ["frontDelts", "triceps"],
+      "相对躯干向前下方推，侧重胸大肌下部。上臂向胸前合拢，肱三头肌协助伸肘。"
+    ),
+    "machine-chest-press": profile(
+      ["pecs"], ["frontDelts", "triceps"],
+      "把手从胸部高度向前推出。胸大肌让上臂向胸前合拢，肱三头肌伸肘，回程时控制把手靠近胸部。"
+    ),
+    "machine-row": profile(
+      ["lats", "midBack", "traps"], ["rearDelts", "biceps", "brachialis"],
+      "沿器械轨迹向后拉动把手。背阔肌带动上臂后移，菱形肌和斜方肌中束使肩胛骨向脊柱靠拢。"
+    ),
+    "iso-lateral-pulldown": profile(
+      ["lats"], ["biceps", "brachialis", "traps", "midBack"],
+      "左右力臂各自沿弧线移动。背阔肌将上臂从头顶拉向身体两侧，肱二头肌和肱肌协助屈肘。"
+    ),
+    "pec-fly": profile(
+      ["pecs"], ["frontDelts"],
+      "双肘维持轻微弯曲，胸大肌带动双臂沿弧线在胸前合拢，再控制双臂向两侧展开。"
+    ),
+    "lu-raise": profile(
+      ["sideDelts", "frontDelts"], ["traps", "serratus"],
+      "双手持杠铃片或哑铃，从体侧沿弧线抬至头顶。三角肌抬起上臂，斜方肌和前锯肌协助肩胛骨向上旋转。"
+    ),
+    "single-arm-triceps-pushdown": profile(
+      ["triceps"], ["forearms"],
+      "单手握住高位滑轮把手，上臂靠近躯干并保持稳定。肱三头肌伸肘向下压，再控制屈肘还原。"
+    ),
+    "pallof-press": profile(
+      ["obliques"], ["abs", "erectors", "gluteMed"],
+      "侧对绳索或弹力带的固定点，双手从胸前向前推出再收回。腹斜肌抵抗侧向拉力造成的转动，让胸口和骨盆持续朝前。"
+    ),
+    "hip-airplane": profile(
+      ["gluteMed"], ["glutes", "hamstrings", "obliques"],
+      "单腿支撑，屈髋前倾，另一条腿向后伸。以支撑侧髋关节为轴，让骨盆缓慢转开再转回，臀中肌帮助控制骨盆。", "mobility"
+    ),
     "bench-press": profile(
       ["pecs"], ["frontDelts", "triceps"],
       "推起杠铃时，胸大肌带动上臂向胸前合拢，肱三头肌伸直手肘。"

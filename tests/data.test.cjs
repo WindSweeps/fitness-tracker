@@ -15,14 +15,21 @@ function expectInvalid(mutate, pattern) {
   assert.throws(() => Data.importJSON(JSON.stringify(db)), pattern || Data.DataValidationError);
 }
 
-test("catalog has 24 unique editable placeholders in every category", () => {
-  assert.equal(Data.catalog.length, 24);
-  assert.equal(new Set(Data.catalog.map(item => item.id)).size, 24);
+test("内置动作各自有唯一编号、说明和有效肌群", () => {
+  const {profiles, labels} = require("../muscles.js");
+  assert.equal(Data.catalog.length, 41);
+  assert.equal(new Set(Data.catalog.map(item => item.id)).size, Data.catalog.length);
   assert.deepEqual(new Set(Data.catalog.map(item => item.category)), new Set(Data.CATEGORIES));
   assert.ok(Data.catalog.every(item => item.gif === "" && item.video === ""));
-  const a = Data.createDatabase();
-  a.exercises[0].name = "My action";
-  assert.notEqual(Data.createDatabase().exercises[0].name, "My action");
+  for (const item of Data.catalog) {
+    const {primary, secondary, note} = profiles[item.id];
+    assert.ok(note.trim() && primary.length, item.name);
+    const keys = [...primary, ...secondary];
+    assert.equal(new Set(keys).size, keys.length, item.name);
+    assert.ok(keys.every(key => Object.hasOwn(labels, key)), item.name);
+    assert.equal(Data.presetFor(item), item);
+  }
+  assert.notEqual(Data.createDatabase().exercises[0], Data.catalog[0]);
 });
 
 test("calendar dates reject impossible days and respect leap centuries", () => {

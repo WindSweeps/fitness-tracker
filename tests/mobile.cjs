@@ -79,6 +79,37 @@ async function inspectExercise(page, id) {
   await page.locator(detail).waitFor({state:'hidden'});
 }
 
+async function checkSearch(page, input) {
+  const names = [
+    ['pendlay-row', '潘德雷划船', 'Pendlay Row'],
+    ['conventional-deadlift', '传统硬拉'],
+    ['clean-deadlift', '举重硬拉', 'Clean Deadlift'],
+    ['power-clean', '高翻', 'Power Clean'],
+    ['power-snatch', '高抓', 'Power Snatch'],
+    ['snatch-balance', '抓举支撑', 'Snatch Balance'],
+    ['overhead-squat', '过头蹲', 'Overhead Squat'],
+    ['incline-machine-press', '器械上斜卧推'],
+    ['decline-machine-press', '器械下斜卧推'],
+    ['machine-chest-press', '器械卧推'],
+    ['machine-row', '器械划船'],
+    ['iso-lateral-pulldown', '大剪刀下拉'],
+    ['pec-fly', 'pec fly', 'PecDeck', '蝴蝶机夹胸'],
+    ['lu-raise', '吕小军飞鸟', 'Lu Raise'],
+    ['single-arm-triceps-pushdown', '孤立单臂三头下压'],
+    ['pallof-press', '帕洛夫推', 'Pallof Press'],
+    ['hip-airplane', '髋飞机', 'Hip Airplane', '髋关节飞机'],
+  ];
+  for (const [id, ...terms] of names) {
+    for (const term of terms) {
+      await input.fill(term);
+      assert.equal(await page.locator('.exercise-open[data-exercise="' + id + '"]').count(), 1, term);
+    }
+  }
+  await input.fill('硬拉');
+  assert.equal(await page.locator('.exercise-open').count(), 3);
+  await input.clear();
+}
+
 async function testLibrary(context) {
   const failures = [];
   context.on('page', page => page.on('pageerror', error => failures.push(error.message)));
@@ -103,6 +134,7 @@ async function testLibrary(context) {
     assert.equal(await page.locator('.exercise-open[data-exercise="back-squat"]').count(), 0);
     await input.clear();
     assert.equal(await page.locator('.exercise-open').count(), ids.length);
+    if (width === 390) await checkSearch(page, input);
     for (const id of width === 390 ? ids : ['bench-press']) await inspectExercise(page, id);
     await page.locator('[data-view=today]').tap();
     assert.deepEqual(failures, []);
@@ -120,6 +152,7 @@ async function testLibrary(context) {
   assert.equal(await offline.evaluate(() => navigator.onLine), false);
   await offline.locator('[data-view=library]').tap();
   await inspectExercise(offline, 'bench-press');
+  await inspectExercise(offline, 'hip-airplane');
   assert.deepEqual(failures, []);
   console.log('断网重开后，动作库和肌肉定位可用');
 }

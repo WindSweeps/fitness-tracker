@@ -199,14 +199,14 @@
     window.scrollTo({top:0,behavior:'instant'});
   }
   function renderLibrary() {
-    const query = $('#exercise-search').value.trim().toLocaleLowerCase();
+    const query = D.searchKey($('#exercise-search').value);
     const exercises = db.exercises.filter(e => {
       if (category !== '全部' && e.category !== category) return false;
       if (onlyFavorites && !db.favorites.includes(e.id)) return false;
       if (!query) return true;
       const {primary, secondary} = model.resolve(e);
-      return [e.name, e.equipment, e.category, model.names([...primary, ...secondary])]
-        .some(text => text.toLocaleLowerCase().includes(query));
+      return [e.name, ...D.searchNames(e), e.equipment, e.category, model.names([...primary, ...secondary])]
+        .some(text => D.searchKey(text).includes(query));
     });
     $('#exercise-count').textContent = `${exercises.length} 个动作${category !== '全部' ? ' · '+category : ''}`;
     $('#exercise-grid').innerHTML = exercises.length ? exercises.map(e => {
@@ -502,7 +502,7 @@
             storageBlocked=true;
             const raw=localStorage.getItem(D.STORAGE_KEY);
             if(raw!==approvedRaw)return {state:'damaged',raw};
-            return {state:persist(incoming,true)?'saved':'failed'};
+            return {state:persist(D.updateCatalog(incoming),true)?'saved':'failed'};
           }
           db=latest.db;storageBlocked=false;
           let merged=D.mergeDatabases(db,incoming);

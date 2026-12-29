@@ -258,7 +258,7 @@
     };
   }
 
-  const catalog = Object.freeze([
+  const originalCatalog = [
     ["bench-press", "杠铃卧推", "胸部", "杠铃 · 卧推凳"],
     ["incline-dumbbell-press", "上斜哑铃卧推", "胸部", "哑铃 · 可调训练凳"],
     ["push-up", "俯卧撑", "胸部", "自重"],
@@ -283,18 +283,78 @@
     ["hip-flexor-stretch", "髋屈肌拉伸", "灵活性", "瑜伽垫"],
     ["thoracic-rotation", "胸椎旋转", "灵活性", "瑜伽垫"],
     ["ankle-mobility", "踝关节活动", "灵活性", "自重"]
-  ].map(function (entry) {
+  ];
+
+  // 别名用于搜索和识别同名自建动作，不写入个人笔记或演示字段。
+  const additions = [
+    ["pendlay-row", "潘德雷划船", "背部", "杠铃", "Pendlay Row", "潘德莱划船", "潘德利划船", "俯身触地划船"],
+    ["conventional-deadlift", "传统硬拉", "腿部", "杠铃", "Conventional Deadlift", "传统杠铃硬拉"],
+    ["clean-deadlift", "举重硬拉", "全身", "杠铃", "Clean Deadlift", "翻铃硬拉", "挺举硬拉"],
+    ["power-clean", "高翻", "全身", "杠铃", "Power Clean", "力量翻", "举重高翻"],
+    ["power-snatch", "高抓", "全身", "杠铃", "Power Snatch", "力量抓举", "举重高抓"],
+    ["snatch-balance", "抓举支撑", "全身", "杠铃 · 深蹲架", "Snatch Balance", "颈后宽挺蹲"],
+    ["overhead-squat", "过头蹲", "全身", "杠铃", "Overhead Squat", "OHS", "过顶深蹲", "过头深蹲"],
+    ["incline-machine-press", "器械上斜卧推", "胸部", "上斜推胸机", "Incline Machine Press", "Machine Incline Chest Press", "上斜器械卧推", "上斜推胸"],
+    ["decline-machine-press", "器械下斜卧推", "胸部", "下斜推胸机", "Decline Machine Press", "Machine Decline Chest Press", "下斜器械卧推", "下斜推胸"],
+    ["machine-chest-press", "器械卧推", "胸部", "水平推胸机", "Machine Chest Press", "Machine Bench Press", "器械推胸", "器械平板卧推", "坐姿推胸"],
+    ["machine-row", "器械划船", "背部", "固定轨迹划船机", "Machine Row", "器械坐姿划船", "坐姿器械划船"],
+    ["iso-lateral-pulldown", "大剪刀下拉", "背部", "分动式高位下拉机", "Iso-Lateral Pulldown", "大剪刀高位下拉", "分动式下拉"],
+    ["pec-fly", "Pec Fly（蝴蝶机夹胸）", "胸部", "蝴蝶机", "Pec Fly", "Pec Deck", "Pec Deck Fly", "器械飞鸟", "蝴蝶机飞鸟", "器械夹胸"],
+    ["lu-raise", "吕小军飞鸟", "肩部", "杠铃片或哑铃", "Lu Raise", "Overhead Lateral Raise", "过头侧平举", "吕小军侧平举"],
+    ["single-arm-triceps-pushdown", "孤立单臂三头下压", "手臂", "高位滑轮 · 单手柄", "Single-Arm Triceps Pushdown", "单臂绳索下压", "单臂肱三头肌下压", "单臂三头下压"],
+    ["pallof-press", "帕洛夫推", "核心", "绳索器械或弹力带", "Pallof Press", "帕罗夫推", "抗旋转推", "抗旋转推举"],
+    ["hip-airplane", "髋飞机", "灵活性", "自重", "Hip Airplane", "髋关节飞机", "单腿髋飞机"]
+  ];
+  const aliases = new Map(additions.map(([id, , , , ...names]) => [id, Object.freeze(names)]));
+  const catalog = Object.freeze([...originalCatalog, ...additions].map(function (entry) {
     return Object.freeze({id: entry[0], name: entry[1], category: entry[2], equipment: entry[3], description: "", gif: "", video: ""});
   }));
+  const catalogById = new Map(catalog.map(item => [item.id, item]));
+  const newByName = new Map();
+  for (const [id, names] of aliases) {
+    const item = catalogById.get(id);
+    for (const name of [item.name, ...names]) newByName.set(searchKey(name), item);
+  }
+
+  function searchKey(text) {
+    return text.normalize("NFKC").toLowerCase().replace(/[\s-]+/g, "");
+  }
+
+  function presetFor(exercise) {
+    const base = catalogById.get(exercise.id);
+    if (base && base.name === exercise.name) return base.category === exercise.category ? base : null;
+    return newByName.get(searchKey(exercise.name)) || null;
+  }
+
+  function searchNames(exercise) {
+    const base = presetFor(exercise);
+    return base ? [base.name, ...(aliases.get(base.id) || [])] : [];
+  }
+
+  // 旧设备只补本批新动作。更新标记随下一次保存写入，后续删除不会被撤销。
+  function updateCatalog(db) {
+    if (db.catalogRevision === 2) return db;
+    const seen = new Set(db.exercises.map(item => item.id));
+    for (const item of db.exercises) {
+      const match = newByName.get(searchKey(item.name));
+      if (match) seen.add(match.id);
+    }
+    const exercises = [...db.exercises];
+    for (const id of aliases.keys()) {
+      if (!seen.has(id) && exercises.length < MAX_EXERCISES) exercises.push({...catalogById.get(id)});
+    }
+    return {...db, exercises, catalogRevision: 2};
+  }
 
   function createDatabase() {
-    return {version: 1, records: {}, exercises: catalog.map(entry => ({...entry})), favorites: []};
+    return {version: 1, catalogRevision: 2, records: {}, exercises: catalog.map(entry => ({...entry})), favorites: []};
   }
 
   function validateDatabase(value) {
     plainObject(value, "备份");
-    keysOnly(value, ["version", "records", "exercises", "favorites"], "备份");
+    keysOnly(value, ["version", "catalogRevision", "records", "exercises", "favorites"], "备份");
     if (value.version !== 1) fail("备份.version", "不支持此数据版本");
+    if (own(value, "catalogRevision") && value.catalogRevision !== 2) fail("备份.catalogRevision", "不支持此动作库版本");
     for (const key of ["records", "exercises", "favorites"]) {
       if (!own(value, key)) fail("备份", "缺少 " + key + " 字段");
     }
@@ -323,7 +383,7 @@
       exerciseId(id, "备份.favorites");
       if (!ids.has(id)) fail("备份.favorites", "收藏的动作不存在：" + id);
     }
-    return {version: 1, records: records, exercises: exercises, favorites: favorites};
+    return {version: 1, ...(value.catalogRevision ? {catalogRevision: value.catalogRevision} : {}), records, exercises, favorites};
   }
 
   function storageObject(provided) {
@@ -337,7 +397,7 @@
   function load(storage) {
     try {
       const raw = storageObject(storage).getItem(STORAGE_KEY);
-      return {ok: true, db: raw === null ? createDatabase() : importJSON(raw), error: null};
+      return {ok: true, db: raw === null ? createDatabase() : updateCatalog(importJSON(raw)), error: null};
     } catch (error) {
       return {ok: false, db: null, error: "读取本地数据失败；原数据未更改。" + error.message};
     }
@@ -393,12 +453,25 @@
     if ((conflicts.records.length || conflicts.exercises.length) && !(options && options.replaceConflicts)) {
       return {db: a, conflicts: conflicts, applied: false};
     }
+    const originalIds = new Set(currentExercises.keys());
+    const incomingIds = new Set(b.exercises.map(item => item.id));
     for (const exercise of b.exercises) currentExercises.set(exercise.id, exercise);
+    const favorites = new Set([...a.favorites, ...b.favorites]);
+    // 仅合并由两份备份相遇产生的重复项，保留个人动作及其收藏。
+    for (const exercise of currentExercises.values()) {
+      const base = newByName.get(searchKey(exercise.name));
+      if (!base || exercise.id === base.id || !equal(currentExercises.get(base.id), base)) continue;
+      if (originalIds.has(exercise.id) && originalIds.has(base.id)) continue;
+      if (incomingIds.has(exercise.id) && incomingIds.has(base.id)) continue;
+      currentExercises.delete(base.id);
+      if (favorites.delete(base.id)) favorites.add(exercise.id);
+    }
     const merged = {
       version: 1,
+      ...(a.catalogRevision || b.catalogRevision ? {catalogRevision: 2} : {}),
       records: Object.assign({}, a.records, b.records),
       exercises: Array.from(currentExercises.values()),
-      favorites: Array.from(new Set(a.favorites.concat(b.favorites)))
+      favorites: Array.from(favorites)
     };
     return {db: validateDatabase(merged), conflicts: conflicts, applied: true};
   }
@@ -417,6 +490,7 @@
 
   return Object.freeze({
     STORAGE_KEY, TRAINING_TYPES, CATEGORIES, catalog, DataValidationError,
+    updateCatalog, presetFor, searchKey, searchNames,
     createDatabase, emptyRecord, normalizeRecord, normalizeExercise, validateDatabase,
     load, save, exportJSON, importJSON, mergeDatabases, intakeTotal, hasRecordData,
     isValidDate, localDate, safeMediaURL

@@ -2,7 +2,7 @@
   'use strict';
 
   const {labels, profiles} = window.FormMuscles;
-  const catalog = new Map(window.FitnessData.catalog.map(item => [item.id, item]));
+  const {presetFor} = window.FitnessData;
   const titles = {strength:'主要发力', stretch:'拉伸目标', mobility:'主要涉及'};
   const sides = ['front', 'back'];
 
@@ -119,9 +119,8 @@
   const empty = {mode:'strength', primary:[], secondary:[]};
   function resolve(exercise) {
     if (exercise.muscles) return exercise.muscles;
-    const base = catalog.get(exercise.id);
-    if (base && base.name === exercise.name && base.category === exercise.category) return profiles[exercise.id];
-    return empty;
+    const base = presetFor(exercise);
+    return base ? profiles[base.id] : empty;
   }
 
   function preview(profile) {
