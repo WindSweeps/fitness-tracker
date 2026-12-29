@@ -299,7 +299,7 @@
     ["machine-chest-press", "器械卧推", "胸部", "水平推胸机", "Machine Chest Press", "Machine Bench Press", "器械推胸", "器械平板卧推", "坐姿推胸"],
     ["machine-row", "器械划船", "背部", "固定轨迹划船机", "Machine Row", "器械坐姿划船", "坐姿器械划船"],
     ["iso-lateral-pulldown", "大剪刀下拉", "背部", "分动式高位下拉机", "Iso-Lateral Pulldown", "大剪刀高位下拉", "分动式下拉"],
-    ["pec-fly", "Pec Fly（蝴蝶机夹胸）", "胸部", "蝴蝶机", "Pec Fly", "Pec Deck", "Pec Deck Fly", "器械飞鸟", "蝴蝶机飞鸟", "器械夹胸"],
+    ["pec-fly", "Pec Fly（蝴蝶机夹胸）", "胸部", "蝴蝶机", "Pec Fly", "Pec Deck", "Pec Deck Fly", "蝴蝶机夹胸", "器械飞鸟", "蝴蝶机飞鸟", "器械夹胸"],
     ["lu-raise", "吕小军飞鸟", "肩部", "杠铃片或哑铃", "Lu Raise", "Overhead Lateral Raise", "过头侧平举", "吕小军侧平举"],
     ["single-arm-triceps-pushdown", "孤立单臂三头下压", "手臂", "高位滑轮 · 单手柄", "Single-Arm Triceps Pushdown", "单臂绳索下压", "单臂肱三头肌下压", "单臂三头下压"],
     ["pallof-press", "帕洛夫推", "核心", "绳索器械或弹力带", "Pallof Press", "帕罗夫推", "抗旋转推", "抗旋转推举"],

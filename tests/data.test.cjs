@@ -32,6 +32,15 @@ test("内置动作各自有唯一编号、说明和有效肌群", () => {
   assert.notEqual(Data.createDatabase().exercises[0], Data.catalog[0]);
 });
 
+test("内置动作的中英文名称都可独立匹配夹胸预设", () => {
+  const fly = Data.catalog.find(item => item.id === "pec-fly");
+  const names = Data.searchNames(fly);
+  for (const name of ["蝴蝶机夹胸", "Pec Fly", "Pec Deck"]) {
+    assert.ok(names.includes(name), name);
+    assert.equal(Data.presetFor({name}), fly);
+  }
+});
+
 test("calendar dates reject impossible days and respect leap centuries", () => {
   for (const date of ["2024-02-29", "2000-02-29", "2026-10-04", "0001-01-01"]) {
     assert.equal(Data.isValidDate(date), true, date);
