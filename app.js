@@ -3,6 +3,8 @@
   'use strict';
   const D = window.FitnessData;
   const model = window.Anatomy;
+  const demos = window.FormMotion;
+  const player = demos.player(document.querySelector('#motion'));
   const muscleLabels = window.FormMuscles.labels;
   const nativeShare = window.webkit?.messageHandlers?.exportBackup;
   const $ = (s, root = document) => root.querySelector(s);
@@ -217,7 +219,7 @@
         <button type="button" class="exercise-open" data-exercise="${e.id}" aria-label="${escape(e.name)}，${target}">
           <span class="preview-pair">${model.preview(profile)}</span>
           <span class="exercise-info">
-            <span class="category">${escape(e.category)}${e.gif || e.video ? ' · 有演示' : ''}</span>
+            <span class="category">${escape(e.category)}${demos.get(D.presetFor(e)?.id) ? ' · 动画' : e.gif || e.video ? ' · 有演示' : ''}</span>
             <strong>${escape(e.name)}</strong>
             <span class="target-label">${target}</span>
             <span class="equipment">${escape(e.equipment)}</span>
@@ -257,6 +259,7 @@
     $('#delete-exercise').hidden = !editing || !activeExerciseId;
     $('#exercise-notes').hidden = editing || !$('#exercise-notes').textContent;
     $('#exercise-media').hidden = editing;
+    if (editing) player.hide();
     $('#exercise-dialog').classList.toggle('editing', editing);
   }
   function fillExercise(e) {
@@ -272,6 +275,7 @@
     renderOptions();
     model.show($('#muscle-panel'), currentProfile());
     renderMedia(e);
+    player.show(D.presetFor(e),model.resolve(e));
   }
   function renderOptions() {
     const {mode, primary, secondary} = selectedMuscles;
@@ -399,7 +403,11 @@
   async function closeExercise() { if(exerciseDirty && !await confirmAction('动作有未保存的修改','关闭会放弃这次编辑。','放弃修改','继续编辑'))return;exerciseDirty=false;$('#exercise-dialog').close(); }
   $$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.dataset.close==='exercise-dialog'?closeExercise():$('#'+b.dataset.close).close()));
   $('#exercise-dialog').addEventListener('cancel',event=>{event.preventDefault();closeExercise();});
-  $('#exercise-dialog').addEventListener('close',()=>{$$('#exercise-media video').forEach(v=>v.pause());});
+  $('#exercise-dialog').addEventListener('close',()=>{
+    if ($('#exercise-dialog').open) return;
+    player.hide();
+    $$('#exercise-media video').forEach(v=>v.pause());
+  });
   $('#exercise-dialog').addEventListener('click',event=>{
     if (event.target.closest('#open-media-fields')) {
       setEditor(true);
@@ -448,10 +456,11 @@
     const button=event.target.closest('[data-exercise]');if(button)openExercise(button.dataset.exercise);
   });
   $('#exercise-form').addEventListener('input',event=>{
+    if (!event.target.closest('#exercise-editor')) return;
     exerciseDirty=true;
     if (event.target.matches('#exercise-name,#exercise-category')) model.show($('#muscle-panel'), currentProfile());
   });
-  $('#exercise-form').addEventListener('change',()=>exerciseDirty=true);
+  $('#exercise-editor').addEventListener('change',()=>exerciseDirty=true);
   $('#exercise-form').addEventListener('submit',async event=>{
     event.preventDefault();
     if ($('#exercise-editor').hidden) return;

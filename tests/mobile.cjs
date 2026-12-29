@@ -27,6 +27,29 @@ async function checkWidth(page, selector) {
 async function inspectExercise(page, id) {
   await page.locator('.exercise-open[data-exercise="' + id + '"]').tap();
   await page.locator(panel).waitFor();
+  const hasMotion = await page.evaluate(id => Boolean(FormMotion.get(id)), id);
+  assert.equal(await page.locator('#motion').isVisible(), hasMotion, id);
+  if (hasMotion) {
+    await checkWidth(page, '#motion');
+    await checkWidth(page, '#motion canvas');
+    const position = page.locator('#motion-position');
+    const toggle = page.locator('#motion-toggle');
+    await page.waitForFunction(() => document.querySelector('#motion-position').valueAsNumber > 3);
+    await toggle.tap();
+    assert.equal(await toggle.getAttribute('aria-label'), '播放');
+    await position.press('Home');
+    const first = await page.locator('#motion-phase').textContent();
+    for (let i=0; i<4; i++) await position.press('PageUp');
+    assert.notEqual(await page.locator('#motion-phase').textContent(), first, id);
+    assert.equal(await position.inputValue(), '400');
+    if (id === 'lu-raise') {
+      await page.locator('#motion-speed').tap();
+      assert.equal(await page.locator('#motion-speed').textContent(), '0.5×');
+      await toggle.tap();
+      await page.waitForFunction(() => document.querySelector('#motion-position').valueAsNumber > 420);
+      await page.locator('#motion-speed').tap();
+    }
+  }
   await checkWidth(page, detail);
   await checkWidth(page, panel);
   const model = await page.locator(panel).evaluate((container, exerciseId) => {
@@ -100,6 +123,7 @@ async function checkSearch(page, input) {
     ['hip-airplane', '髋飞机', 'Hip Airplane', '髋关节飞机'],
   ];
   for (const [id, ...terms] of names) {
+    assert.ok(await page.evaluate(id => Boolean(FormMotion.get(id)), id), id);
     for (const term of terms) {
       await input.fill(term);
       assert.equal(await page.locator('.exercise-open[data-exercise="' + id + '"]').count(), 1, term);
@@ -135,10 +159,10 @@ async function testLibrary(context) {
     await input.clear();
     assert.equal(await page.locator('.exercise-open').count(), ids.length);
     if (width === 390) await checkSearch(page, input);
-    for (const id of width === 390 ? ids : ['bench-press']) await inspectExercise(page, id);
+    for (const id of width === 390 ? ids : ['bench-press','lu-raise']) await inspectExercise(page, id);
     await page.locator('[data-view=today]').tap();
     assert.deepEqual(failures, []);
-    console.log('动作库交互与尺寸通过', width, 'px', width === 390 ? ids.length : 1, '个动作');
+    console.log('动作库交互与尺寸通过', width, 'px', width === 390 ? ids.length : 2, '个动作');
   }
 
   // 关闭首次访问页面，断开浏览器网络后重新打开应用，排除原有页面内存的影响。
@@ -153,6 +177,15 @@ async function testLibrary(context) {
   await offline.locator('[data-view=library]').tap();
   await inspectExercise(offline, 'bench-press');
   await inspectExercise(offline, 'hip-airplane');
+  await offline.emulateMedia({reducedMotion:'reduce'});
+  await offline.locator('[data-exercise="lu-raise"]').tap();
+  assert.equal(await offline.locator('#motion-toggle').getAttribute('aria-label'), '播放');
+  await offline.locator('#motion-toggle').tap();
+  await offline.waitForFunction(() => document.querySelector('#motion-position').valueAsNumber > 5);
+  await offline.locator('#edit-exercise').tap();
+  assert.equal(await offline.locator('#motion').isVisible(), false);
+  await offline.locator('[data-close="exercise-dialog"]').tap();
+  await offline.locator(detail).waitFor({state:'hidden'});
   assert.deepEqual(failures, []);
   console.log('断网重开后，动作库和肌肉定位可用');
 }

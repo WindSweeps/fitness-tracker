@@ -92,7 +92,7 @@
     ),
     "lu-raise": profile(
       ["sideDelts", "frontDelts"], ["traps", "serratus"],
-      "双手持杠铃片或哑铃，从体侧沿弧线抬至头顶。三角肌抬起上臂，斜方肌和前锯肌协助肩胛骨向上旋转。"
+      "两手各握一片杠铃片，肘部微屈。从体侧向外画弧，越过肩高继续举到头顶，掌心逐渐转向前方，再沿原路放下。"
     ),
     "single-arm-triceps-pushdown": profile(
       ["triceps"], ["forearms"],

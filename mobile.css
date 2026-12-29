@@ -69,6 +69,17 @@ body .sheet-header h2 { max-height:20dvh; overflow:auto; }
 #exercise-dialog .media-placeholder { min-height:52px; border:0; background:transparent; align-items:start; }
 #exercise-media { margin:0; }
 #exercise-media:not(:empty) { margin-top:12px; }
+#motion { background:#f2f5f1; border-radius:17px; overflow:hidden; margin-bottom:12px; }
+.motion-scene { position:relative; }
+.motion-scene canvas { display:block; width:100%; max-width:440px; margin:auto; height:auto; }
+#motion-phase { position:absolute; top:12px; left:14px; font-size:var(--caption); font-weight:600; color:#285850; }
+.motion-controls { display:flex; align-items:center; gap:9px; padding:0 10px 8px; }
+.motion-controls button { min-height:44px; min-width:44px; display:grid; place-items:center; border:0; border-radius:50%; color:var(--ink); font-weight:600; background:transparent; }
+#motion-toggle { color:white; background:var(--dark); }
+#motion-toggle svg { width:20px; height:20px; fill:currentColor; }
+#motion-position { min-width:0; flex:1; margin:0; padding:0; height:44px; cursor:pointer; accent-color:var(--support); }
+#motion-speed { font-size:var(--body); border-radius:12px; min-width:54px; }
+#motion-speed[aria-pressed=true] { background:var(--accent); }
 #muscle-settings { border-block:1px solid var(--line); padding:8px 0; }
 #muscle-settings summary { padding:10px 0; min-height:44px; cursor:pointer; font-weight:600; }
 #muscle-settings .field { margin:10px 0; }

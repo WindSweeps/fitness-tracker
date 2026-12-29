@@ -18,6 +18,10 @@
   <script src="./muscles.js" defer></script>
   <script src="./data.js" defer></script>
   <script src="./anatomy.js" defer></script>
+  <script src="./motion.js" defer></script>
+  <script src="./motion-lifts.js" defer></script>
+  <script src="./motion-machines.js" defer></script>
+  <script src="./motion-view.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -105,6 +109,19 @@
         <button type="button" class="icon-button" data-close="exercise-dialog" aria-label="关闭动作详情" autofocus><span data-icon="close"></span></button>
       </div>
       <div class="sheet-body">
+        <section id="motion" aria-label="动作演示" hidden>
+          <div class="motion-scene">
+            <canvas width="884" height="640" role="img"></canvas>
+            <span id="motion-phase"></span>
+          </div>
+          <div class="motion-controls">
+            <button type="button" id="motion-toggle" aria-label="播放">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4L20 12 6 20Z"/></svg>
+            </button>
+            <input id="motion-position" type="range" min="0" max="1000" value="0" aria-label="动作进度">
+            <button type="button" id="motion-speed" aria-label="慢速播放" aria-pressed="false">1×</button>
+          </div>
+        </section>
         <section id="muscle-panel" aria-label="肌群分布"></section>
         <div id="exercise-media" class="exercise-media"></div>
         <p id="exercise-notes"></p>
