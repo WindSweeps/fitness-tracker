@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#eff2ed">
+  <meta name="theme-color" content="#121e26">
   <meta name="description" content="记录每日训练与身体状态，通过人体肌肉模型查看动作涉及的肌群。">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="FORM">
@@ -32,8 +32,7 @@
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
   <aside class="sidebar">
-    <a class="brand" href="#today" aria-label="FORM 体能日志首页"><span class="brand-mark" aria-hidden="true">f.</span><span>FORM<small>体能日志</small></span></a>
-    <p class="nav-label">你的训练日常</p>
+    <a class="brand" href="#today" aria-label="FORM 体能日志首页"><img src="./assets/favicon.svg" alt="">FORM</a>
     <nav class="primary-nav" aria-label="主要导航">
       <button type="button" data-view="today" aria-current="page"><span data-icon="dashboard"></span><span>今日</span></button>
       <button type="button" data-view="library"><span data-icon="dumbbell"></span><span>动作库</span></button>
@@ -43,32 +42,53 @@
   </aside>
 
   <main id="main" tabindex="-1">
-    <header class="topbar"><a class="mobile-brand" href="#today">f.<span>FORM</span></a><span class="desktop-label">PERSONAL TRAINING JOURNAL</span><button class="icon-button" type="button" data-action="settings" aria-label="数据与备份"><span data-icon="archive"></span></button></header>
+    <header class="topbar">
+      <a class="mobile-brand" href="#today" aria-label="FORM 体能日志首页"><img src="./assets/favicon.svg" alt="">FORM</a>
+      <span id="record-badge" class="status-badge">待记录</span>
+      <button class="icon-button" type="button" data-action="settings" aria-label="数据与备份"><span data-icon="archive"></span></button>
+    </header>
     <div id="storage-alert" class="alert" role="alert" hidden></div>
     <div id="day-alert" class="alert" role="status" hidden></div>
 
     <section id="view-today" class="view" aria-labelledby="today-title">
-      <div class="page-heading"><h1 id="today-title">今日训练<span class="accent-dot">.</span></h1><span id="record-badge" class="status-badge">待记录</span></div>
-      <div class="date-bar"><button type="button" class="icon-button" id="previous-day" aria-label="前一天"><span data-icon="chevronLeft"></span></button><label class="date-input-wrap"><span class="sr-only">记录日期</span><input type="date" id="record-date" required></label><button type="button" class="icon-button" id="next-day" aria-label="后一天"><span data-icon="chevronRight"></span></button><button type="button" class="text-button today-shortcut" id="back-today">回到今天</button></div>
       <div class="daily-layout">
         <aside class="daily-overview">
-          <section class="summary-card" aria-labelledby="summary-title">
-            <div class="summary-top"><span class="small-label" id="summary-title">训练快照</span><span data-icon="pulse"></span></div>
-            <div class="summary-headline"><strong id="summary-state"></strong></div>
-            <p class="summary-note" id="summary-note"></p>
-            <div class="summary-metrics" id="summary-metrics"></div>
-            <button type="button" class="button primary compact" id="jump-to-form">开始记录</button>
+          <section class="summary-card" aria-labelledby="today-title">
+            <div class="day-title">
+              <h1 id="today-title">今日训练</h1>
+              <label class="date-input-wrap">
+                <span id="date-caption" aria-hidden="true"></span><span data-icon="calendar"></span>
+                <input type="date" id="record-date" required aria-label="记录日期">
+              </label>
+            </div>
+            <div class="date-bar">
+              <button type="button" class="icon-button" id="previous-day" aria-label="前一天"><span data-icon="chevronLeft"></span></button>
+              <div id="week-strip" class="week-strip" role="group" aria-label="选择日期"></div>
+              <button type="button" class="icon-button" id="next-day" aria-label="后一天"><span data-icon="chevronRight"></span></button>
+            </div>
+            <div class="week-info"><span id="week-count"></span><button type="button" class="text-button today-shortcut" id="back-today">回到今天</button></div>
+            <div class="day-report">
+              <div class="day-head">
+                <div>
+                  <span id="summary-title">训练快照</span>
+                  <strong id="summary-state"></strong>
+                  <p id="summary-note"></p>
+                </div>
+                <div id="day-muscles" aria-hidden="true"></div>
+              </div>
+              <div id="summary-metrics" class="summary-metrics"></div>
+            </div>
+            <button type="button" class="button primary compact" id="jump-to-form"><span>开始训练</span><span data-icon="arrow"></span></button>
           </section>
-          <section class="week-card"><div class="section-line"><h2>最近七天</h2><span id="week-count" class="muted">0 天有记录</span></div><div id="week-strip" class="week-strip"></div></section>
-          <div class="local-note"><span data-icon="device"></span><p>记录保存在当前设备。<button type="button" class="inline-link" data-action="settings">定期备份</button>，换设备也能接着记。</p></div>
         </aside>
 
         <form id="daily-form" class="daily-form">
-          <section class="form-section" aria-labelledby="body-title">
-            <div class="section-heading"><span class="section-icon" data-icon="battery"></span><div><h2 id="body-title">训练前状态</h2><p>选择疲劳程度，或填写握力</p></div><span class="section-number">01</span></div>
+          <div class="training-log">
+          <section class="form-section" aria-labelledby="body-title" tabindex="-1">
+            <div class="section-heading"><span class="section-icon" data-icon="pulse"></span><h2 id="body-title">训练前状态</h2><span class="section-note" id="fatigue-label">体感疲劳</span></div>
             <input type="hidden" name="fatigue" id="fatigue">
             <div id="fatigue-scale" class="fatigue-scale" role="group" aria-label="体感疲劳，1 到 10"></div>
-            <div class="scale-labels"><span>1 · 轻松</span><span id="fatigue-label">尚未记录</span><span>10 · 非常疲劳</span></div>
+            <div class="scale-labels"><span>轻松</span><span>非常疲劳</span></div>
             <div class="field-grid body-grid">
             <label class="field weight-field"><span>体重</span><div class="input-unit"><input name="weight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—"><span>kg</span></div></label>
             <label class="field"><span>左手握力</span><div class="input-unit"><input name="gripLeft" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="—"><span>kg</span></div></label>
@@ -76,11 +96,12 @@
           </div></section>
 
           <section class="form-section" aria-labelledby="moves-title">
-            <div class="section-heading"><span class="section-icon" data-icon="dumbbell"></span><h2 id="moves-title">训练动作</h2><span class="section-number">02</span></div>
+            <div class="section-heading"><span class="section-icon" data-icon="dumbbell"></span><h2 id="moves-title">训练动作</h2><span class="section-note">分化可多选</span></div>
             <div id="workout-builder"></div>
           </section>
+          </div>
           <section class="form-section" aria-labelledby="training-title">
-            <div class="section-heading"><span class="section-icon" data-icon="watch"></span><h2 id="training-title">时长与消耗</h2><span class="section-number">03</span></div>
+            <div class="section-heading"><span class="section-icon" data-icon="watch"></span><h2 id="training-title">时长与消耗</h2></div>
             <button type="button" id="read-health" class="button secondary" hidden>从苹果健康导入训练</button>
             <fieldset class="training-fieldset"><legend>训练类型 <span class="muted">可多选</span></legend><div id="training-types" class="chip-group"></div></fieldset>
             <div class="field-grid two-columns">
@@ -92,7 +113,7 @@
           </section>
 
           <section class="form-section" aria-labelledby="nutrition-title">
-            <div class="section-heading"><span class="section-icon" data-icon="bowl"></span><h2 id="nutrition-title">营养摄入</h2><span class="section-number">04</span></div>
+            <div class="section-heading"><span class="section-icon" data-icon="bowl"></span><h2 id="nutrition-title">营养摄入</h2></div>
             <div class="field-grid macro-fields">
               <label class="field"><span>蛋白质</span><div class="input-unit"><input name="protein" type="number" inputmode="decimal" min="0" max="7500" step="any" placeholder="—"><span>g</span></div></label>
               <label class="field"><span>碳水化合物</span><div class="input-unit"><input name="carbs" type="number" inputmode="decimal" min="0" max="7500" step="any" placeholder="—"><span>g</span></div></label>
@@ -112,7 +133,7 @@
 
     <section id="view-library" class="view" aria-labelledby="library-title" hidden>
       <div class="page-heading">
-        <h1 id="library-title">动作库<span class="accent-dot">.</span></h1>
+        <h1 id="library-title">动作库</h1>
         <button class="button primary compact" id="new-exercise" type="button"><span data-icon="plus"></span>添加动作</button>
       </div>
       <div class="library-toolbar">
@@ -128,7 +149,7 @@
     </section>
 
     <section id="view-history" class="view" aria-labelledby="history-title" hidden>
-      <div class="page-heading"><h1 id="history-title">训练日历<span class="accent-dot">.</span></h1><span class="status-badge" id="total-days">0 天记录</span></div>
+      <div class="page-heading"><h1 id="history-title">训练日历</h1><span class="status-badge" id="total-days">0 天记录</span></div>
       <section id="training-calendar" aria-label="训练日历"></section>
       <div class="section-line history-heading"><h2>变化趋势</h2></div>
       <div class="trend-card">

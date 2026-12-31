@@ -28,9 +28,10 @@
 
   function create({root, picker, getDB, onChange, confirmAction, toast, openExercise}) {
     root.innerHTML = `
-      <div class="wk-heading">训练分化 <span class="wk-caption">可多选</span></div>
       <div class="wk-splits" role="group" aria-label="训练分化">
-        ${D.SPLITS.map(name => `<button class="type-chip" type="button" data-split="${name}" aria-pressed="false">${name}</button>`).join('')}
+        ${D.SPLITS.map(name => `<button class="type-chip" type="button" data-split="${name}" aria-pressed="false">
+          <span class="wk-region">${window.Anatomy.splitPreview(name)}</span><span>${name}</span>
+        </button>`).join('')}
       </div>
       <div class="wk-list"></div>
       <button type="button" class="button primary" id="workout-add" aria-haspopup="dialog">
@@ -83,7 +84,8 @@
 
     function renderHistory(card) {
       const id = card.dataset.workout;
-      one(card, '.wk-last').textContent = historyText(id) || '暂无上次记录';
+      one(card, '.wk-last').textContent = historyText(id);
+      one(card, '.wk-history').hidden = !previous.has(id);
       one(card, '[data-use-last]').hidden = !previous.has(id);
       one(card, '[data-view-movement]').hidden = !getDB().exercises.some(e => e.id === id);
     }
@@ -243,8 +245,8 @@
         if (filter === 'split' && !groups.includes(division(e))) continue;
         if (filter === 'favorites' && !favorites.has(e.id)) continue;
         if (filter === 'custom' && builtIns.has(e.id)) continue;
+        const profile = window.Anatomy.resolve(e);
         if (query) {
-          const profile = window.Anatomy.resolve(e);
           const terms = [e.name, ...D.searchNames(e), e.category, e.equipment,
             window.Anatomy.names([...profile.primary,...profile.secondary])];
           if (!terms.some(text => D.searchKey(text).includes(query))) continue;
@@ -253,7 +255,8 @@
         button.type = 'button';
         button.dataset.pick = e.id;
         button.disabled = used.has(e.id);
-        button.innerHTML = '<span><strong></strong><span class="wk-info"></span><span class="wk-last"></span></span><span class="wk-select"></span>';
+        button.innerHTML = '<span class="wk-model">' + window.Anatomy.preview(profile) +
+          '</span><span class="wk-description"><strong></strong><span class="wk-info"></span><span class="wk-last"></span></span><span class="wk-select"></span>';
         one(button, 'strong').textContent = e.name;
         one(button, '.wk-info').textContent = [e.category, e.equipment].filter(Boolean).join(' · ');
         one(button, '.wk-last').textContent = historyText(e.id);

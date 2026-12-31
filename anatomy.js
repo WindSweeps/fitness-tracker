@@ -96,7 +96,7 @@
   };
 
   const head = 'M90 5 Q73 5 74 24 Q70 22 73 31 L76 33 Q78 41 85 46 Q90 49 95 46 Q102 41 104 33 L107 31 Q110 22 106 24 Q107 5 90 5Z';
-  function figure(side, profile) {
+  function figure(side, profile, frame = '0 0 180 350') {
     const facing = side === 'front';
     const map = facing ? front : back;
     let half = '<path class="body-outline" d="' + outline + '"/>';
@@ -109,7 +109,7 @@
     half += '<path class="joint" d="' + (facing
       ? 'M65 238 Q71 233 79 239 L76 250 Q70 254 66 249Z M82 47 L88 61'
       : 'M66 239 Q73 248 80 240 M66 251 Q72 247 77 252 M69 307 L70 319') + '"/>';
-    return '<svg class="anatomy-figure" data-viewpoint="' + side + '" viewBox="0 0 180 350" aria-hidden="true">' +
+    return '<svg class="anatomy-figure" data-viewpoint="' + side + '" viewBox="' + frame + '" aria-hidden="true">' +
       half + '<g transform="translate(180 0) scale(-1 1)">' + half + '</g>' +
       '<path class="body-outline" d="' + head + '"/>' +
       (facing ? '<path class="joint" d="M80 27 L85 28 M100 27 L95 28 M90 28 L88 34 L91 34 M86 39 Q90 40 94 39"/>'
@@ -162,5 +162,11 @@
     }
   }
 
-  window.Anatomy = {resolve, preview, show, focus, names, titles};
+  function splitPreview(name) {
+    const [push, pull] = window.FitnessData.SPLITS;
+    if (name === push) return figure('front', {primary:['pecs','frontDelts','triceps'], secondary:[]}, '29 36 122 100');
+    if (name === pull) return figure('back', {primary:['lats','midBack','traps','rearDelts'], secondary:[]}, '29 36 122 100');
+    return figure('front', {primary:['quads','adductors'], secondary:[]}, '46 133 88 112');
+  }
+  window.Anatomy = {resolve, preview, splitPreview, show, focus, names, titles};
 })();

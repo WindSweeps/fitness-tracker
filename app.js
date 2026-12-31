@@ -11,8 +11,9 @@
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths = {
-    dashboard:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-    dumbbell:'<path d="m6.5 6.5 11 11M5 4 3 6l3 3 3-3-3-3M18 15l-3 3 3 3 3-3-3-3M9 3l3 3-6 6-3-3M21 15l-3-3-6 6 3 3"/>',
+    dashboard:'<path d="M3 13h4l3-9 4 16 3-10 2 3h2"/>',
+    dumbbell:'<g transform="rotate(-38 12 12)"><rect x="4" y="5" width="4" height="14" rx="1.4"/><rect x="16" y="5" width="4" height="14" rx="1.4"/><path d="M8 12h8M1 9v6M23 9v6"/></g>',
+    arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
     trend:'<path d="M3 4v16h18M6 15l5-5 4 3 6-8M17 5h4v4"/>',
     archive:'<rect x="4" y="7" width="16" height="14" rx="2"/><path d="M3 3h18v4H3zM9 11h6M12 15v3"/>',
     pulse:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
@@ -129,7 +130,7 @@
   function updateFatigue() {
     const n = numberValue($('#fatigue'));
     $$('#fatigue-scale button').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fatigue) === n)));
-    $('#fatigue-label').textContent = n === null ? '尚未记录' : `${n} / 10 · 再点可取消`;
+    $('#fatigue-label').textContent = n === null ? '体感疲劳' : `体感疲劳  ${n} / 10`;
   }
   function populateForm() {
     const r = recordFor(selectedDate);
@@ -158,7 +159,10 @@
     $('#record-date').max = D.localDate();
     $('#next-day').disabled = selectedDate >= D.localDate();
     $('#back-today').hidden = selectedDate === D.localDate();
-    $('#today-title').innerHTML = (selectedDate === D.localDate() ? '今日训练' : '每日训练') + '<span class="accent-dot">.</span>';
+    $('#today-title').textContent = selectedDate === D.localDate() ? '今日训练' : '每日训练';
+    $('#date-caption').textContent = dateFrom(selectedDate).toLocaleDateString('zh-CN', {
+      year:selectedDate.slice(0,4) === D.localDate().slice(0,4) ? undefined : 'numeric', month:'long', day:'numeric'
+    });
   }
   function refreshDay() {
     const today = D.localDate();
@@ -219,23 +223,41 @@
     $('#record-badge').textContent = dirty ? '未保存' : exists ? '已记录' : '待记录';
     $('#record-badge').classList.toggle('saved',exists && !dirty);
     $('#delete-record').hidden = !exists;
-    $('#summary-state').textContent = activityLabel(r) || humanDate(selectedDate);
-    $('#jump-to-form').textContent = dirty || exists ? '继续记录' : '开始训练';
+    $('#summary-state').textContent = activityLabel(r) || '日常状态';
+    $('#jump-to-form span').textContent = dirty || exists ? '继续记录' : '开始训练';
     $('#summary-note').textContent = [
       r.workout.length ? r.workout.length + ' 个动作 · ' + sets + ' 组' : '',
       r.duration != null ? displayNumber(r.duration) + ' 分钟' : '',
-      r.weight != null ? displayNumber(r.weight) + ' kg' : ''
+      r.weight != null ? '体重 ' + r.weight + ' kg' : ''
     ].filter(Boolean).join(' · ');
     const metrics = [['体感疲劳',r.fatigue,'/ 10'],['最高握力',grip(r),'kg'],[energyTitle(e.source),e.kcal,'kcal'],['全天摄入',intake,'kcal']];
-    $('#summary-metrics').innerHTML = metrics.map(([name,value,unit]) => `<div class="summary-metric"><p>${name}</p><strong class="${value === null ? 'empty' : ''}">${displayNumber(value)}</strong><small>${unit}</small></div>`).join('');
+    const filled = metrics.filter(([,value]) => value != null);
+    $('#summary-metrics').innerHTML = filled.map(([name,value,unit]) => `<div class="summary-metric"><p>${name}</p><strong>${displayNumber(value)}</strong><small>${unit}</small></div>`).join('');
+    const report = $('.day-report');
+    report.hidden = !filled.length && !activityLabel(r) && !$('#summary-note').textContent;
+    // 在手机上，首次填写时避免顶部快照展开把输入框推到屏幕外。
+    report.classList.toggle('pending', dirty && !exists);
+    const models = $('#day-muscles');
+    const ids = new Set(r.workout.map(item => item.id));
+    const profiles = ids.size ? db.exercises.filter(item => ids.has(item.id)).map(model.resolve) : [];
+    const profileKey = JSON.stringify(profiles.map(p => [p.primary, p.secondary]));
+    if (models.dataset.profile !== profileKey) {
+      models.dataset.profile = profileKey;
+      const primary = [...new Set(profiles.flatMap(p => p.primary))];
+      const secondary = [...new Set(profiles.flatMap(p => p.secondary))];
+      models.innerHTML = primary.length || secondary.length ? model.preview({primary,secondary}) : '';
+    }
     $('#energy-label').textContent = energyTitle(r.energySource ?? '手表');
     $('#energy-value').textContent = energyTitle(e.source) + '  ' + displayNumber(e.kcal) + ' kcal';
     $('#energy-info').textContent = energyInfo(r, e);
     $('#intake-value').textContent = '全天摄入  ' + displayNumber(intake) + ' kcal';
     $('#intake-info').textContent = r.intake != null ? '采用手动填写的全天摄入。' : r.meals.length ? '采用各餐合计。' : intake != null ? '按蛋白质、碳水化合物和脂肪折算。' : '填齐三项自动折算，也可以填写全天摄入或按餐记录。';
     if (dirty) return;
-    const dates = Array.from({length:7},(_,i)=>shiftDate(selectedDate,i-6));
-    $('#week-count').textContent = `${dates.filter(d => db.records[d]).length} 天有记录`;
+    const today = D.localDate();
+    const last = shiftDate(selectedDate,3) > today ? today : shiftDate(selectedDate,3);
+    const dates = Array.from({length:7},(_,i)=>shiftDate(last,i-6));
+    const count = dates.filter(d => db.records[d]).length;
+    $('#week-count').textContent = count ? '七天内已记录 ' + count + ' 天' : '';
     $('#week-strip').innerHTML = dates.map(d => `<button type="button" class="week-day ${db.records[d] ? 'has-record' : ''}" data-date="${d}" ${d === selectedDate ? 'aria-current="date"' : ''} aria-label="${escape(humanDate(d))}${db.records[d] ? '，已有记录' : '，未记录'}"><span>${['日','一','二','三','四','五','六'][dateFrom(d).getDay()]}</span><strong>${dateFrom(d).getDate()}</strong></button>`).join('');
   }
   async function selectDate(date) {
@@ -249,6 +271,7 @@
     if (next !== view && !await leaveRecord()) { history.replaceState(null,'','#'+view); return; }
     if (next !== view && dirty) populateForm();
     view = next;
+    $('#toast').classList.remove('visible');
     $$('.view').forEach(v => v.hidden = v.id !== 'view-'+next);
     $$('[data-view]').forEach(b => { if(b.dataset.view===next) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     history.replaceState(null,'','#'+next);
@@ -458,7 +481,7 @@
         missingMessage:`另一页面删除了 ${date} 的记录。保存会用当前填写内容重新建立这一天。`
       })) return;
       if(selectedDate===date){recordBaseline=snapshot(db.records[date]);if(recordRevision===revision){dirty=false;$('#save-record').disabled=true;$('#save-status').textContent='已保存到当前设备';$('#save-record').innerHTML=icon('check')+'已保存';showError('#form-error','');showError('#day-alert','');}renderOverview();}
-      toast('这一天，记下了。');
+      toast('训练记录已保存');
     } catch(error) { showError('#form-error',error.message); }
   });
   $('#training-types').addEventListener('click',event=>{
@@ -478,7 +501,11 @@
   $('#previous-day').addEventListener('click',()=>selectDate(shiftDate(selectedDate,-1)));
   $('#next-day').addEventListener('click',()=>selectDate(shiftDate(selectedDate,1)));
   $('#back-today').addEventListener('click',()=>selectDate(D.localDate()));
-  $('#jump-to-form').addEventListener('click',()=>form.querySelector('.form-section').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}));
+  $('#jump-to-form').addEventListener('click',()=>{
+    const section = form.querySelector('.form-section');
+    section.focus({preventScroll:true});
+    section.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+  });
   $('#delete-record').addEventListener('click',async()=>{
     const date=selectedDate, baseline=recordBaseline;
     if(!db.records[date])return;
