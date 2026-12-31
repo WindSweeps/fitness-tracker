@@ -2,7 +2,7 @@
 
 // 只缓存应用自身的静态资源。新版本下载完整后再交接，保留当前页面中的草稿。
 const prefix = 'form-static-' + self.registration.scope + '-';
-const version = prefix + '6';
+const version = prefix + '7';
 const resources = [
   './', './index.html', './styles.css', './mobile.css', './data.js', './muscles.js',
   './anatomy.js', './app.js', './manifest.webmanifest', './assets/favicon.svg',

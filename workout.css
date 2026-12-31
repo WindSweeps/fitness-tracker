@@ -27,7 +27,7 @@
 }
 .wk-splits [data-split="上肢推"] { --split: var(--target); }
 .wk-splits [data-split="上肢拉"] { --split: var(--support); }
-.wk-splits [data-split="下肢"] { --split: #6757bc; }
+.wk-splits [data-split="下肢"] { --split: var(--legs); }
 #workout-builder .wk-splits .type-chip {
   position:relative; display:flex; align-items:center; flex-direction:column;
   color:var(--ink); min-width:0; border-radius:14px; gap:5px; padding:8px 2px;
@@ -142,7 +142,7 @@
 .wk-tools { padding: 12px 16px 6px; border-bottom: 1px solid var(--line); }
 .wk-filters { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px; }
 #workout-picker .wk-filters button { flex: 1 0 auto; border-radius: 10px; }
-#workout-picker .wk-filters button[aria-pressed=true] { background:var(--dark); color:var(--accent); }
+#workout-picker .wk-filters button[aria-pressed=true] { background:var(--blue); color:white; }
 #workout-results {
   flex: 1;
   min-height: 0;
@@ -164,7 +164,7 @@
   outline-offset: -4px;
 }
 #workout-results button:disabled { opacity: .65; }
-#workout-results button[aria-pressed=true] { background:#f1fcdf; }
+#workout-results button[aria-pressed=true] { background:var(--blue-light); }
 #workout-results button:not(:disabled) .wk-select { color:var(--ink); font-weight:650; }
 #workout-results .wk-select { flex:none; padding:6px; border-radius:11px; background:var(--soft); }
 #workout-results [aria-pressed=true] .wk-select { background:var(--accent); }

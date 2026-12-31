@@ -18,7 +18,7 @@
 }
 .cal-toolbar { gap:4px; border-bottom:1px solid var(--line); padding-bottom:8px; }
 #training-calendar .cal-toolbar button { min-width:44px; min-height:44px; }
-#calendar-today { border-radius:13px; padding-inline:12px; font-size:var(--caption); color:var(--accent); background:var(--dark); }
+#calendar-today { border-radius:13px; padding-inline:12px; font-size:var(--caption); color:white; background:var(--blue); }
 #calendar-month { text-align:center; }
 #calendar-today { min-width:44px; margin-left:auto; }
 #calendar-prev::before, #calendar-next::before {
@@ -55,7 +55,7 @@
   scroll-margin-bottom:112px;
 }
 .cal-day[aria-current=date]:not([aria-pressed=true]) { box-shadow:inset 0 0 0 1px var(--focus); }
-.cal-day[aria-pressed=true] { background:var(--accent); font-weight:700; }
+.cal-day[aria-pressed=true] { background:var(--orange-light); box-shadow:inset 0 0 0 2px var(--accent); font-weight:700; }
 @media (hover:hover) {
   .cal-day:enabled:not([aria-pressed=true]):hover { background:var(--canvas); }
 }
@@ -65,7 +65,7 @@
 .cal-marker { width:7px; height:7px; display:inline-block; flex-shrink:0; }
 .cal-marker[data-calendar-split="上肢推"] { border-radius:50%; background:var(--target); }
 .cal-marker[data-calendar-split="上肢拉"] { border-radius:1px; background:var(--support); }
-.cal-marker[data-calendar-split="下肢"] { transform:rotate(45deg) scale(.85); background:#6757bc; }
+.cal-marker[data-calendar-split="下肢"] { transform:rotate(45deg) scale(.85); background:var(--legs); }
 .cal-marker[data-calendar-split="其他记录"] { border:1.5px solid var(--muted); border-radius:50%; }
 #calendar-snapshot { min-width:0; border-top:1px solid var(--line); padding-top:6px; }
 .cal-summary { justify-content:space-between; gap:4px; margin-bottom:8px; }

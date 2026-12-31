@@ -6,7 +6,7 @@ struct FORMApp: App {
     var body: some Scene {
         WindowGroup {
             JournalView()
-                .background(Color(red: 239 / 255, green: 242 / 255, blue: 237 / 255).ignoresSafeArea())
+                .background(Color(red: 243 / 255, green: 246 / 255, blue: 252 / 255).ignoresSafeArea())
                 .preferredColorScheme(.light)
         }
     }

@@ -6,9 +6,9 @@
   const rad = Math.PI/180;
   const mid = pair => mix(pair[0],pair[1],.5);
   const colors = {
-    skin:0xc7d5d0, shade:0x9eb1aa, hair:0x263839, rubber:0x223336, pad:0x385054,
-    steel:0x829896, cable:0x394f52, accent:0xe76236, primary:0xe45732, secondary:0x1b8980,
-    shorts:0x29414a, stripe:0xc7ed66, white:0xf6fbef, shadow:0x77918a
+    skin:0xc8d5e8, shade:0x9aafc9, hair:0x192d51, rubber:0x1c2c45, pad:0x334e79,
+    steel:0x869bb4, cable:0x3c5171, accent:0xff9233, primary:0xf16a18, secondary:0x226bdf,
+    shorts:0x173565, stripe:0xff9a42, white:0xf6f9ff, shadow:0x102348
   };
   for (const [key,c] of Object.entries(colors)) colors[key]=[c>>16,(c>>8)&255,c&255].map(v=>v/255);
 
@@ -67,7 +67,7 @@
       void main(){
         if(shadow>0.){
           float a=shadow*pow(max(0.,1.-dot(uv,uv)),2.);
-          gl_FragColor=vec4(.11,.23,.18,a);
+          gl_FragColor=vec4(light,a);
         }else gl_FragColor=vec4(light,1.);
       }`));
     gl.linkProgram(program);
