@@ -27,11 +27,22 @@
 
 器械和核心动作参考 Hammer Strength 的[分动式下拉](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown)和[器械划船](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row)、ACE 的[推胸和夹胸](https://www.acefitness.org/certifiednewsarticle/2884/ace-sponsored-research-top-3-most-effective-chest-exercises/)和[抗旋转训练](https://www.acefitness.org/resources/pros/expert-articles/5625/7-exercises-to-create-an-anti-rotation-progression-sequence/)。髋飞机的肌群标注参考[臀肌肌电研究摘要](https://pubmed.ncbi.nlm.nih.gov/40152281/)。
 
-## 记录与趋势
+## 今日训练和日历
 
-在「今日」按日期填写体重、左右手握力、训练类型、时长、消耗、心率、训练努力程度、主观疲劳等级和备注。足球排在训练类型首位。Apple Watch 指标需要手动填写。全天总消耗已包含活动能量。
+1. 在「今日」选择体感疲劳程度，或填写左右手握力。各项都可留空，空白和数值 `0` 分开保存。
+2. 选择上肢推、上肢拉、下肢，可多选。添加动作时可切换到全部、收藏或自建动作。每个动作会列出此前最近一次记录的重量与组次，可沿用、增减、重排或临时换动作。每组可记录次数或秒数，重量填 0 表示自重。
+3. 在「时长与消耗」核对训练类型和消耗。足球排在训练类型首位。iPhone 应用可以点击「从苹果健康导入训练」，允许读取后选择 Apple Watch 训练。时段重叠的记录只能选一条。导入会替换当天的类型、时长、活动能量和平均心率，不改变分化和动作。多次训练按运动时长加权计算平均心率。任一次缺少能量或心率，对应合计留空。网页可手动填写。
+4. 填写营养素、餐食或全天摄入，点击「保存记录」。在「日历」按分化标记查看每日快照，选择日期可以补记或修改。下方保留最近 7 天、30 天和 90 天的趋势。
 
-各项均可留空，空白和数值 `0` 分开保存。摄入能量可以按餐估算并合计，直接填写全天摄入量时以该数值为准。在「趋势」查看最近 7 天、30 天或 90 天的变化，点击每日记录可以返回修改。
+### 消耗与摄入的口径
+
+训练消耗优先采用导入或填写的活动能量。缺失时用当天或此前最近一次体重估算，计算式为 `(MET − 1) × 体重 kg × 时长 h`，扣除同等时间的静息部分。全天总消耗单独记录。体感疲劳和握力用于回看训练状态，不参与热量换算。
+
+估算参考 [2024 成人身体活动汇编](https://pacompendium.com/)中对应的活动。按[多动作力量训练 3.5、仅深蹲或硬拉 5、间歇训练 7、轻度拉伸 2.3](https://pacompendium.com/conditioning-exercise/)、[休闲足球 7](https://pacompendium.com/sports/)、[跑步 7.5](https://pacompendium.com/running/)、[骑行 7](https://pacompendium.com/bicycling/)、[休闲游泳 6](https://pacompendium.com/water-activities/) 和 [中速步行 3.8](https://pacompendium.com/walking/) 选择代表性 MET 值。
+
+同一天多种训练均分所填时长。未填时长时只估算力量组次，按每次 3 秒或所填秒数、组间 90 秒推算。这些是应用假设，实际训练强度和休息时长会影响结果。缺少体重、时长与有效组次均缺失，或无法判断类型时不显示估算。
+
+全天摄入依次采用手填总量、餐食合计、三项营养素折算值。折算参考 [FAO 通用 Atwater 系数](https://www.fao.org/4/y5022e/y5022e04.htm)，蛋白质和碳水化合物每克 4 kcal，脂肪每克 9 kcal。
 
 ## 迁移与备份
 
@@ -77,6 +88,7 @@ node --test tests/data.test.cjs
 export FORM_TEST_URL=http://127.0.0.1:8765/
 node tests/mobile.cjs
 node tests/transfer.cjs
+node tests/training.cjs
 ```
 
-如需指定 Chrome 可执行文件路径，设置 `CHROME_EXECUTABLE`。两个检查均在 `.work/` 下创建独立浏览器环境。`mobile.cjs` 检查触屏交互、不同宽度下的布局、肌群定位和断网重开。`transfer.cjs` 检查自建动作、肌群编辑、导出和导入恢复。两者均针对网页入口。
+设置 `CHROME_EXECUTABLE` 可指定 Chrome 路径。网页检查在 `.work/` 下创建独立浏览器环境。`mobile.cjs` 检查触屏交互、布局、肌群定位和断网重开。`transfer.cjs` 检查自建动作、肌群编辑和备份恢复。`training.cjs` 检查跨日组次、训练分化、日历、摄入估算和备份迁移。健康读取需要在已授权的 iPhone 上验证。

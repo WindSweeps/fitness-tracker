@@ -189,3 +189,48 @@ body .exercise-info .category { margin:0; padding-right:36px; color:var(--muted)
   .anatomy-figure { stroke:#fff; }
   .anatomy-figure .body-outline { stroke:#34473e; }
 }
+
+/* 今日训练 */
+.daily-overview, #daily-form, #view-today .summary-card { min-width:0; }
+#view-today .summary-headline { margin-top:12px; }
+#view-today .summary-note { margin-top:6px; }
+#view-today .summary-note:empty { display:none; }
+#view-today .summary-metrics { margin-top:14px; }
+#view-today .summary-metric { padding-block:10px !important; }
+#daily-form .body-grid { margin-top:18px; }
+#daily-form .weight-field { order:1; }
+#daily-form .macro-fields { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#daily-form .macro-fields input { padding:0 21px 0 8px; }
+#daily-form .macro-fields .input-unit > span { right:8px; }
+#daily-form .training-fieldset { margin-bottom:18px; }
+#daily-form .form-section { scroll-margin-top:14px; }
+.daily-result { margin:16px 0; padding:14px; border-radius:14px; background:#edf3e4; }
+.daily-result strong { display:block; color:var(--dark); font-variant-numeric:tabular-nums; }
+.daily-result p, #health-picker :is(small,.muted) { color:var(--muted); font-size:var(--caption); margin-top:5px; line-height:1.6; }
+#read-health { margin-bottom:18px; width:100%; }
+#health-options { display:grid; gap:10px; margin:12px 0; }
+.health-option { display:flex; align-items:center; gap:12px; padding:14px; border:1px solid var(--line); border-radius:14px; cursor:pointer; }
+.health-option input { flex:none; width:22px; height:22px; accent-color:var(--dark); }
+.health-option span { min-width:0; overflow-wrap:anywhere; }
+.health-option :is(strong,small) { display:block; }
+.health-option:has(:checked) { background:#edf3e4; border-color:#73905d; }
+.health-option:has(:disabled) { opacity:.62; }
+#health-picker .sheet-footer { display:grid; grid-template-columns:auto 1fr; padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+#health-summary { grid-column:1/-1; font-variant-numeric:tabular-nums; }
+#health-status, #health-summary { line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; }
+@media (max-width:760px) {
+  #view-today .daily-overview { display:block; margin-bottom:12px; }
+  #view-today .daily-overview :is(.week-card,.local-note,.summary-top) { display:none; }
+  #view-today .summary-card { padding:16px 16px 2px; }
+  #view-today .summary-headline { margin-top:0; }
+  #view-today .summary-metric :is(strong,small) { display:inline; }
+  #view-today .summary-metric small { margin-left:4px; }
+  #view-today .summary-metrics { grid-template-columns:1fr 1fr; gap:0 8px; }
+  #view-today .summary-metric p { margin-bottom:3px; }
+  #view-today .summary-metric strong { font-size:var(--body); }
+  #daily-form .fatigue-scale { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #daily-form .fatigue-scale button { min-height:44px; }
+}
+@media (max-width:420px) {
+  #daily-form .macro-fields .field>span { font-size:var(--caption); }
+}

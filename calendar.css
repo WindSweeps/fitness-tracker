@@ -1,0 +1,93 @@
+#training-calendar {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  margin-bottom:18px;
+  padding:14px 16px 16px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+.cal-toolbar, .cal-summary, .cal-legend, .cal-labels, .cal-label, .cal-macros {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+}
+.cal-toolbar { gap:4px; }
+#calendar-month { text-align:center; }
+#calendar-today { min-width:44px; margin-left:auto; }
+#calendar-prev::before, #calendar-next::before {
+  content:"";
+  width:9px;
+  height:9px;
+  border:solid currentColor;
+  border-width:0 2px 2px 0;
+  transform:rotate(135deg);
+}
+#calendar-next::before { transform:rotate(-45deg); }
+.cal-weekdays, .cal-days {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  text-align:center;
+}
+.cal-weekdays, .cal-legend, .cal-metrics dt, .cal-macros,
+#training-calendar .cal-empty, .cal-workout span {
+  color:var(--muted);
+  font-size:var(--caption);
+}
+.cal-weekdays { margin:8px 0 6px; }
+.cal-day {
+  display:grid;
+  place-items:center;
+  align-content:center;
+  gap:4px;
+  min-height:44px;
+  padding:4px 0;
+  line-height:1.2;
+  background:transparent;
+  border-radius:12px;
+  outline-offset:-3px;
+  scroll-margin-bottom:112px;
+}
+.cal-day[aria-current=date] { box-shadow:inset 0 0 0 1px var(--focus); }
+.cal-day[aria-pressed=true] { background:var(--accent); font-weight:700; }
+@media (hover:hover) {
+  .cal-day:enabled:not([aria-pressed=true]):hover { background:var(--canvas); }
+}
+.cal-legend { gap:6px 12px; justify-content:center; margin-top:12px; }
+.cal-label { flex-wrap:nowrap; gap:5px; }
+.cal-markers { display:flex; align-items:center; height:8px; gap:4px; }
+.cal-marker { width:7px; height:7px; display:inline-block; flex-shrink:0; }
+.cal-marker[data-calendar-split="上肢推"] { border-radius:50%; background:var(--target); }
+.cal-marker[data-calendar-split="上肢拉"] { border-radius:1px; background:var(--support); }
+.cal-marker[data-calendar-split="下肢"] { transform:rotate(45deg) scale(.85); background:var(--accent-dark); }
+.cal-marker[data-calendar-split="其他记录"] { border:1.5px solid var(--muted); border-radius:50%; }
+#calendar-snapshot { min-width:0; border-top:1px solid var(--line); padding-top:6px; }
+.cal-summary { justify-content:space-between; gap:4px; }
+.cal-details { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.cal-labels, .cal-macros { gap:5px 14px; }
+.cal-labels { font-weight:600; }
+.cal-metrics {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));
+  gap:10px;
+  margin:0;
+  padding:12px;
+  background:var(--canvas);
+  border-radius:12px;
+}
+.cal-metrics dd { font-weight:600; margin:2px 0 0; }
+.cal-workout { margin:0; padding:0; list-style:none; }
+.cal-workout li { display:grid; gap:3px; padding:8px 0; border-top:1px solid var(--line); }
+.cal-workout li:last-child { padding-bottom:0; }
+@media (max-width:360px) {
+  #training-calendar { padding-inline:10px; }
+  .cal-toolbar { gap:0; }
+  .cal-legend { column-gap:9px; }
+}
+@media (min-width:1040px) {
+  #training-calendar { grid-template-columns:minmax(304px, .95fr) minmax(0,1fr); gap:22px; padding:20px; }
+  #calendar-snapshot { border-top:0; border-left:1px solid var(--line); padding:0 0 0 22px; }
+}

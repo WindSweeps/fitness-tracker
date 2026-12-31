@@ -25,6 +25,9 @@ private struct JournalView: UIViewControllerRepresentable {
         configuration.userContentController.addScriptMessageHandler(
             context.coordinator, contentWorld: .page, name: "exportBackup"
         )
+        configuration.userContentController.addScriptMessageHandler(
+            context.coordinator, contentWorld: .page, name: "formHealth"
+        )
 
         let browser = WKWebView(frame: .zero, configuration: configuration)
         browser.scrollView.contentInsetAdjustmentBehavior = .never
@@ -44,6 +47,8 @@ private struct JournalView: UIViewControllerRepresentable {
 private final class JournalCoordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWithReply {
     weak var host: UIViewController?
     private let entry = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web")!
+    private let health = HealthWorkouts()
+    private var readingHealth = false
 
     func openJournal(in browser: WKWebView) {
         browser.loadFileURL(entry, allowingReadAccessTo: entry.deletingLastPathComponent())
@@ -94,14 +99,41 @@ private final class JournalCoordinator: NSObject, WKNavigationDelegate, WKScript
         didReceive message: WKScriptMessage,
         replyHandler: @escaping @MainActor (Any?, String?) -> Void
     ) {
-        guard message.name == "exportBackup", message.frameInfo.isMainFrame,
+        guard message.frameInfo.isMainFrame,
               isJournal(message.frameInfo.request.url), isJournal(message.webView?.url),
               let host, host.view === message.webView, host.view.window != nil,
               host.presentedViewController == nil else {
-            replyHandler(nil, "请回到体能日志，再次导出备份。")
+            replyHandler(nil, "请回到体能日志后重试。")
             return
         }
-        guard let payload = message.body as? [String: String],
+        if message.name == "formHealth" {
+            guard let payload = message.body as? [String: String],
+                  let date = payload["date"], date.utf8.count == 10 else {
+                replyHandler(nil, "请选择有效的训练日期。")
+                return
+            }
+            guard !readingHealth else {
+                replyHandler(nil, "正在读取训练，请稍候。")
+                return
+            }
+            readingHealth = true
+            Task {
+                defer { readingHealth = false }
+                do {
+                    let sessions = try await health.read(date: date)
+                    guard isJournal(message.webView?.url), host.view === message.webView,
+                          host.view.window != nil else {
+                        replyHandler(nil, "请回到体能日志后重试。")
+                        return
+                    }
+                    replyHandler(sessions, nil)
+                } catch {
+                    replyHandler(nil, "读取训练失败。\(error.localizedDescription)")
+                }
+            }
+            return
+        }
+        guard message.name == "exportBackup", let payload = message.body as? [String: String],
               let content = payload["content"], content.utf8.count <= 10 * 1024 * 1024,
               let name = payload["name"], name.utf8.count <= 80,
               name.hasPrefix("form-"), name.hasSuffix(".json"),

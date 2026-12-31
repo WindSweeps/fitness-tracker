@@ -12,8 +12,8 @@
  * mergeDatabases(a,b,options?)     { db, conflicts, applied }; conflicts are
  *                                 { records: [date], exercises: [id] }. Unless
  *                                 replaceConflicts:true, conflicts abort merge.
- * intakeTotal(record)              Manual total, otherwise sum of logged meals;
- *                                 returns null when nothing was logged.
+ * intakeTotal(record)              依次采用全天总量、已填餐食合计、营养素折算。
+ * trainingEnergy(record, weight)   活动能量和来源，缺失时按体重和时长估算。
  * hasRecordData(record)            Meaningful data check; zero counts as data.
  * isValidDate(str) / safeMediaURL(str) / localDate(date?)
  *
@@ -35,17 +35,19 @@
     "足球", "力量训练", "跑步", "骑行", "游泳", "间歇训练", "步行", "灵活性训练", "其他", "休息"
   ]);
   const CATEGORIES = Object.freeze(["胸部", "背部", "肩部", "腿部", "手臂", "核心", "全身", "灵活性"]);
+  const SPLITS = Object.freeze(["上肢推", "上肢拉", "下肢"]);
   const RECORD_KEYS = [
     "date", "weight", "gripLeft", "gripRight", "trainingTypes", "duration",
     "activeEnergy", "totalEnergy", "avgHeartRate", "exertion", "fatigue",
-    "intake", "meals", "notes", "updatedAt"
+    "intake", "meals", "notes", "updatedAt", "protein", "carbs", "fat", "splits", "workout", "energySource"
   ];
   const EXERCISE_KEYS = ["id", "name", "category", "equipment", "description", "gif", "video", "muscles"];
   const muscleKeys = Object.keys(muscles.labels);
   const NUMBER_RULES = Object.freeze({
     weight: [20, 400], gripLeft: [0, 200], gripRight: [0, 200], duration: [0, 1440],
     activeEnergy: [0, 30000], totalEnergy: [0, 30000], avgHeartRate: [20, 250],
-    exertion: [1, 10, true], fatigue: [1, 10, true], intake: [0, 30000]
+    exertion: [1, 10, true], fatigue: [1, 10, true], intake: [0, 30000],
+    protein: [0, 7500], carbs: [0, 7500], fat: [0, 3333]
   });
   const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
   const MAX_RECORDS = 30000;
@@ -147,6 +149,45 @@
     return normalizeRecord({date: date});
   }
 
+  function normalizeWorkout(entries = []) {
+    if (!Array.isArray(entries) || entries.length > 100) fail("训练动作", "每天最多记录 100 个动作");
+    const ids = new Set();
+    return entries.map((entry, index) => {
+      const path = "第 " + (index + 1) + " 个训练动作";
+      plainObject(entry, path);
+      keysOnly(entry, ["id", "name", "sets"], path);
+      const id = exerciseId(entry.id, path);
+      if (ids.has(id)) fail(path, "同一个动作请合并组次");
+      ids.add(id);
+      const name = stringValue(entry.name, path, 120, false);
+      if (!Array.isArray(entry.sets) || entry.sets.length > 100) fail(name, "每个动作最多记录 100 组");
+      const sets = entry.sets.map((item, i) => {
+        const row = name + "第 " + (i + 1) + " 组";
+        plainObject(item, row);
+        keysOnly(item, ["kg", "reps", "seconds"], row);
+        const kg = numeric(item.kg, row + "重量", 0, 2000);
+        const reps = numeric(item.reps, row + "次数", 1, 9999, true);
+        const seconds = numeric(item.seconds, row + "秒数", 1, 86400, true);
+        if ((reps === null) === (seconds === null)) fail(row, "请填写次数或秒数，二选一");
+        return {kg, reps, seconds};
+      });
+      // 保留训练当时的名称，即使日后从动作库删除仍可查看。
+      return {id, name, sets};
+    });
+  }
+
+  function describeSets(sets) {
+    const runs = [];
+    for (const {kg, reps, seconds} of sets) {
+      const weight = kg == null ? "" : kg === 0 ? "自重 × " : kg + " kg × ";
+      const label = weight + (seconds != null ? seconds + " 秒" : reps + " 次");
+      const last = runs.at(-1);
+      if (last?.label === label) last.count++;
+      else runs.push({label, count: 1});
+    }
+    return runs.map(({label,count}) => label + (count > 1 ? " × " + count + " 组" : "")).join(" / ") || "未记组次";
+  }
+
   function normalizeRecord(value, options) {
     const path = "记录";
     plainObject(value, path);
@@ -158,9 +199,14 @@
     }
     result.trainingTypes = uniqueStrings(value.trainingTypes === undefined ? [] : value.trainingTypes,
       "记录.trainingTypes", TRAINING_TYPES);
-    if (result.trainingTypes.includes("休息") && result.trainingTypes.length > 1) {
-      fail("记录.trainingTypes", "休息不能与训练类型同时选择");
+    result.splits = uniqueStrings(value.splits === undefined ? [] : value.splits, "训练分化", SPLITS);
+    result.workout = normalizeWorkout(value.workout);
+    if (value.energySource != null && !["健康","手表"].includes(value.energySource)) fail("能量来源", "无法识别");
+    result.energySource = result.activeEnergy == null ? null : value.energySource ?? "手表";
+    if (result.trainingTypes.includes("休息") && (result.trainingTypes.length > 1 || result.splits.length || result.workout.length)) {
+      fail("训练类型", "休息日不能同时记录训练动作或分化");
     }
+    if (macroEnergy(result) > 30000) fail("营养素", "折算能量超过 30000 kcal");
     const meals = value.meals === undefined ? [] : value.meals;
     if (!Array.isArray(meals) || meals.length > 100) fail("记录.meals", "必须是最多 100 项的数组");
     result.meals = meals.map(function (meal, index) {
@@ -476,23 +522,56 @@
     return {db: validateDatabase(merged), conflicts: conflicts, applied: true};
   }
 
+  function macroEnergy({protein, carbs, fat}) {
+    if ([protein, carbs, fat].some(v => v == null)) return null;
+    return Math.round((4 * (protein + carbs) + 9 * fat) * 10) / 10;
+  }
+
+  // 2024 Adult Compendium。减去静息部分，仅估算训练带来的活动能量。
+  const mets = {足球:7, 跑步:7.5, 骑行:7, 游泳:6, 间歇训练:7, 步行:3.8, 灵活性训练:2.3};
+  const heavy = new Set(["back-squat","overhead-squat","conventional-deadlift","clean-deadlift","romanian-deadlift"]);
+  function trainingEnergy(r, weight = r.weight) {
+    if (r.activeEnergy != null) return {kcal:r.activeEnergy, source:r.energySource ?? "手表"};
+    const missing = {kcal:null, source:""};
+    if (!weight || r.trainingTypes.includes("休息")) return missing;
+    const completed = r.workout.filter(item => item.sets.some(set => set.reps > 0 || set.seconds > 0));
+    const actions = completed.length ? completed : r.workout;
+    const strength = actions.length && actions.every(item => heavy.has(item.id)) ? 5 : 3.5;
+    let minutes = r.duration;
+    let types = r.trainingTypes;
+    const fromSets = minutes == null;
+    if (fromSets) {
+      const sets = completed.flatMap(item => item.sets).filter(set => set.reps > 0 || set.seconds > 0);
+      if (!sets.length) return missing;
+      minutes = (sets.reduce((s, set) => s + (set.seconds ?? set.reps * 3), 0) + (sets.length - 1) * 90) / 60;
+      types = ["力量训练"];
+    } else if (!types.length && (actions.length || r.splits.length)) types = ["力量训练"];
+    if (!types.length || minutes <= 0 || minutes > 1440) return missing;
+    const values = types.map(type => type === "力量训练" ? strength : mets[type]);
+    if (!values.every(Number.isFinite)) return missing;
+    const met = values.reduce((a,b) => a+b, 0) / values.length;
+    const kcal = Math.round((met - 1) * weight * minutes / 60);
+    return {kcal, source:"估算", minutes, weight, fromSets, mixed:types.length > 1};
+  }
+
   function intakeTotal(record) {
     const normalized = normalizeRecord(record);
     if (normalized.intake !== null) return normalized.intake;
-    return normalized.meals.length ? normalized.meals.reduce((sum, meal) => sum + meal.kcal, 0) : null;
+    return normalized.meals.length ? normalized.meals.reduce((sum, meal) => sum + meal.kcal, 0) : macroEnergy(normalized);
   }
 
   function hasRecordData(record) {
     const normalized = normalizeRecord(record);
     return Object.keys(NUMBER_RULES).some(key => normalized[key] !== null) ||
-      normalized.trainingTypes.length > 0 || normalized.meals.length > 0 || normalized.notes.length > 0;
+      normalized.trainingTypes.length > 0 || normalized.meals.length > 0 || normalized.notes.length > 0 ||
+      normalized.splits.length > 0 || normalized.workout.length > 0;
   }
 
   return Object.freeze({
-    STORAGE_KEY, TRAINING_TYPES, CATEGORIES, catalog, DataValidationError,
+    STORAGE_KEY, TRAINING_TYPES, CATEGORIES, SPLITS, catalog, DataValidationError, describeSets, macroEnergy,
     updateCatalog, presetFor, searchKey, searchNames,
     createDatabase, emptyRecord, normalizeRecord, normalizeExercise, validateDatabase,
-    load, save, exportJSON, importJSON, mergeDatabases, intakeTotal, hasRecordData,
+    load, save, exportJSON, importJSON, mergeDatabases, intakeTotal, hasRecordData, trainingEnergy,
     isValidDate, localDate, safeMediaURL
   });
 });

@@ -48,7 +48,11 @@
   let selectedMuscles;
   let exerciseBaseline = 'null';
   let toastTimer;
-  const numericFields = ['weight','gripLeft','gripRight','duration','activeEnergy','totalEnergy','avgHeartRate','exertion','fatigue','intake'];
+  const numericFields = ['weight','gripLeft','gripRight','duration','activeEnergy','totalEnergy','avgHeartRate','exertion','fatigue','intake','protein','carbs','fat'];
+  let autoStrength = false;
+  let energySource = null;
+  let indexedRecords;
+  let weightDates;
   const numberValue = el => el.value.trim() === '' ? null : Number(el.value);
   const dateFrom = value => new Date(value + 'T12:00:00');
   const shiftDate = (date, n) => { const d = dateFrom(date); d.setDate(d.getDate() + n); return D.localDate(d); };
@@ -69,7 +73,7 @@
     if (storageBlocked && !recovery) { toast('本地存储暂不可用，请先处理上方提示。'); return false; }
     const result = D.save(next);
     if (!result.ok) { showError('#storage-alert', `保存失败：${result.error}。你填写的内容仍在当前页面，请勿关闭。`); return false; }
-    db = next; storageBlocked=false; showError('#storage-alert',''); return true;
+    db = next; storageBlocked=false; showError('#storage-alert',''); workout.refresh(); return true;
   }
   function readLatest() {
     const latest = D.load();
@@ -100,7 +104,16 @@
       approved = result.version;
     }
   }
-  function markDirty() { dirty = true; recordRevision += 1; $('#save-record').disabled=false; $('#save-status').textContent = '有未保存的修改'; $('#save-record').innerHTML = icon('check') + '保存记录'; showError('#form-error',''); updateMeals(); }
+  function markDirty() {
+    dirty = true;
+    recordRevision += 1;
+    $('#save-record').disabled=false;
+    $('#save-status').textContent = '有未保存的修改';
+    $('#save-record').innerHTML = icon('check') + '保存记录';
+    showError('#form-error','');
+    updateMeals();
+    renderOverview();
+  }
   async function leaveRecord() { if (!dirty) return true; return await confirmAction('还有未保存的记录', '离开会放弃本次修改。你也可以继续填写并保存。', '放弃修改', '继续填写'); }
   function addMealRow(name = '', kcal = null) {
     const row = document.createElement('div'); row.className = 'meal-row';
@@ -124,6 +137,9 @@
     recordRevision += 1;
     $('#record-date').value = selectedDate;
     numericFields.forEach(key => form.elements[key].value = r[key] ?? '');
+    energySource = r.energySource;
+    autoStrength = false;
+    workout.load(r);
     form.elements.notes.value = r.notes;
     $$('#training-types button').forEach(b => b.setAttribute('aria-pressed', String(r.trainingTypes.includes(b.dataset.type))));
     $('#meal-rows').replaceChildren();
@@ -142,7 +158,7 @@
     $('#record-date').max = D.localDate();
     $('#next-day').disabled = selectedDate >= D.localDate();
     $('#back-today').hidden = selectedDate === D.localDate();
-    $('#today-title').innerHTML = (selectedDate === D.localDate() ? '今日状态' : '每日状态') + '<span class="accent-dot">.</span>';
+    $('#today-title').innerHTML = (selectedDate === D.localDate() ? '今日训练' : '每日训练') + '<span class="accent-dot">.</span>';
   }
   function refreshDay() {
     const today = D.localDate();
@@ -154,29 +170,70 @@
     else if (dirty) showError('#day-alert',`今天已是 ${today}。未保存的内容仍属于 ${selectedDate}；点击保存会记入该日期。保存后可点“回到今天”继续记录。`);
     if (view === 'history') renderHistory();
   }
-  function collectRecord() {
+  function draft() {
     const r = D.emptyRecord(selectedDate);
     numericFields.forEach(key => r[key] = numberValue(form.elements[key]));
     r.notes = form.elements.notes.value;
     r.trainingTypes = $$('#training-types button[aria-pressed=true]').map(b => b.dataset.type);
     r.meals = $$('.meal-row').filter(row => $('.meal-kcal', row).value !== '').map(row => ({name:$('.meal-name', row).value.trim() || '餐食',kcal:numberValue($('.meal-kcal', row))}));
-    r.updatedAt = new Date().toISOString();
-    return D.normalizeRecord(r);
+    r.energySource = r.activeEnergy == null ? null : energySource ?? '手表';
+    return Object.assign(r, workout.read());
+  }
+  function energy(r) {
+    if (r.weight != null || r.activeEnergy != null) return D.trainingEnergy(r);
+    if (indexedRecords !== db.records) {
+      indexedRecords = db.records;
+      weightDates = Object.keys(db.records).filter(d => db.records[d].weight != null).sort();
+    }
+    let lo = 0, hi = weightDates.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (weightDates[mid] < r.date) lo = mid + 1;
+      else hi = mid;
+    }
+    const weightDate = weightDates[lo-1];
+    return {...D.trainingEnergy(r, db.records[weightDate]?.weight), weightDate};
+  }
+  function activityLabel(r) {
+    return [...r.splits, ...r.trainingTypes.filter(t => t !== '力量训练' || !r.splits.length)].join(' · ');
+  }
+  function energyTitle(source) {
+    return source === '手表' ? '手表活动能量' : source === '健康' ? '健康活动能量' : '训练消耗估算';
+  }
+  function energyInfo(r, e) {
+    if (r.activeEnergy != null) return e.source === '健康' ? '来自苹果健康，已采用所选训练的活动能量。' : '已采用手表活动能量。';
+    if (r.trainingTypes.includes('休息')) return '休息日';
+    if (!r.weight && !e.weightDate) return '填写体重，或直接记录手表活动能量。';
+    if (e.kcal == null) return r.trainingTypes.includes('其他') ? '其他类型请填写活动能量。' : '记录动作组次，或填写训练类型和时长。';
+    const weight = (e.weightDate ? e.weightDate + ' 的体重 ' : '体重 ') + displayNumber(e.weight) + ' kg';
+    const time = displayNumber(e.minutes) + ' 分钟';
+    if (e.fromSets) return weight + '，仅按力量组次估算 ' + time + '。每次按 3 秒或实际计时，组间按 90 秒。';
+    return weight + '，训练 ' + time + (e.mixed ? '，按类型均分时长。' : '。');
   }
   function renderOverview() {
-    const r = recordFor(selectedDate);
+    const r = dirty ? draft() : recordFor(selectedDate);
     const exists = Boolean(db.records[selectedDate]);
-    const groups = [r.weight !== null || grip(r) !== null, r.trainingTypes.length > 0 || r.activeEnergy !== null || r.duration !== null || r.totalEnergy !== null || r.avgHeartRate !== null || r.exertion !== null, r.fatigue !== null || Boolean(r.notes), D.intakeTotal(r) !== null];
-    const count = groups.filter(Boolean).length;
-    $('#record-badge').textContent = exists ? '已记录' : '待记录'; $('#record-badge').classList.toggle('saved',exists);
+    const e = energy(r);
+    const sets = r.workout.reduce((n, item) => n + item.sets.filter(s => s.seconds || s.reps).length, 0);
+    const intake = r.intake ?? (r.meals.length ? r.meals.reduce((s,m) => s + m.kcal, 0) : D.macroEnergy(r));
+    $('#record-badge').textContent = dirty ? '未保存' : exists ? '已记录' : '待记录';
+    $('#record-badge').classList.toggle('saved',exists && !dirty);
     $('#delete-record').hidden = !exists;
-    $('#completion-value').innerHTML = `${count}<span>/ 4</span>`; $('#completion-ring').style.setProperty('--progress', `${count * 25}%`); $('#completion-ring').setAttribute('aria-label',`已记录 ${count} 类，共 4 类`);
-    $('#summary-caption').textContent = exists ? humanDate(selectedDate) : '属于你的身体记录';
-    $('#summary-state').textContent = exists ? (count === 4 ? '这一天，记录完整' : '状态，已记下') : '从今天开始';
-    $('#jump-to-form').textContent = exists ? '修改这一天的记录' : '开始记录';
-    $('#summary-note').textContent = exists ? (r.fatigue !== null ? `疲劳体感 ${r.fatigue} / 10${r.trainingTypes.length ? ' · ' + r.trainingTypes.join(' / ') : ''}` : '已记录 ' + count + ' 类状态 · 按自己的节奏来') : '按需填写，留空的项目不会记为 0。';
-    const metrics = [['体重',r.weight,'kg'],['握力最高值',grip(r),'kg'],['活动能量',r.activeEnergy,'kcal'],['摄入估算',D.intakeTotal(r),'kcal']];
+    $('#summary-state').textContent = activityLabel(r) || humanDate(selectedDate);
+    $('#jump-to-form').textContent = dirty || exists ? '继续记录' : '开始训练';
+    $('#summary-note').textContent = [
+      r.workout.length ? r.workout.length + ' 个动作 · ' + sets + ' 组' : '',
+      r.duration != null ? displayNumber(r.duration) + ' 分钟' : '',
+      r.weight != null ? displayNumber(r.weight) + ' kg' : ''
+    ].filter(Boolean).join(' · ');
+    const metrics = [['体感疲劳',r.fatigue,'/ 10'],['最高握力',grip(r),'kg'],[energyTitle(e.source),e.kcal,'kcal'],['全天摄入',intake,'kcal']];
     $('#summary-metrics').innerHTML = metrics.map(([name,value,unit]) => `<div class="summary-metric"><p>${name}</p><strong class="${value === null ? 'empty' : ''}">${displayNumber(value)}</strong><small>${unit}</small></div>`).join('');
+    $('#energy-label').textContent = energyTitle(r.energySource ?? '手表');
+    $('#energy-value').textContent = energyTitle(e.source) + '  ' + displayNumber(e.kcal) + ' kcal';
+    $('#energy-info').textContent = energyInfo(r, e);
+    $('#intake-value').textContent = '全天摄入  ' + displayNumber(intake) + ' kcal';
+    $('#intake-info').textContent = r.intake != null ? '采用手动填写的全天摄入。' : r.meals.length ? '采用各餐合计。' : intake != null ? '按蛋白质、碳水化合物和脂肪折算。' : '填齐三项自动折算，也可以填写全天摄入或按餐记录。';
+    if (dirty) return;
     const dates = Array.from({length:7},(_,i)=>shiftDate(selectedDate,i-6));
     $('#week-count').textContent = `${dates.filter(d => db.records[d]).length} 天有记录`;
     $('#week-strip').innerHTML = dates.map(d => `<button type="button" class="week-day ${db.records[d] ? 'has-record' : ''}" data-date="${d}" ${d === selectedDate ? 'aria-current="date"' : ''} aria-label="${escape(humanDate(d))}${db.records[d] ? '，已有记录' : '，未记录'}"><span>${['日','一','二','三','四','五','六'][dateFrom(d).getDay()]}</span><strong>${dateFrom(d).getDate()}</strong></button>`).join('');
@@ -196,7 +253,7 @@
     $$('[data-view]').forEach(b => { if(b.dataset.view===next) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     history.replaceState(null,'','#'+next);
     if (next === 'library') renderLibrary();
-    if (next === 'history') renderHistory();
+    if (next === 'history') renderHistory(selectedDate);
     if (next === 'today' && date) await selectDate(date);
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -297,21 +354,26 @@
     $('#exercise-dialog').showModal();
     $('#exercise-dialog').scrollTop=0;
   }
-  function metricValue(record, metric) { return metric === 'grip' ? grip(record) : metric === 'intake' ? D.intakeTotal(record) : record[metric]; }
-  function renderHistory() {
+  function metricValue(record, metric) {
+    if (metric === 'trainingEnergy') return energy(record).kcal;
+    return metric === 'grip' ? grip(record) : metric === 'intake' ? D.intakeTotal(record) : record[metric];
+  }
+  function renderHistory(focusDate) {
+    calendar.render(focusDate);
     const dates = Object.keys(db.records).sort().reverse();
     $('#total-days').textContent = `${dates.length} 天记录`;
     $('#history-list').innerHTML = dates.length ? dates.map(date => {
       const r = db.records[date];
-      const values=[r.weight !== null ? `${displayNumber(r.weight)} kg` : '',grip(r) !== null ? `握力 ${displayNumber(grip(r))} kg` : '',r.activeEnergy !== null ? `消耗 ${displayNumber(r.activeEnergy)} kcal` : '',D.intakeTotal(r) !== null ? `摄入 ${displayNumber(D.intakeTotal(r))} kcal` : '',r.fatigue !== null ? `疲劳 ${r.fatigue}/10` : ''].filter(Boolean);
-      return `<button type="button" class="history-row" data-history-date="${date}"><span class="history-date"><strong>${dateFrom(date).getDate()}</strong><small>${dateFrom(date).getMonth()+1} 月</small></span><span class="history-info"><strong>${escape(r.trainingTypes.join(' · ') || '日常状态')}<span class="sr-only"> ${date}</span></strong><p>${escape(values.join(' · ') || r.notes || (r.duration !== null ? `训练 ${r.duration} 分钟` : '已记录'))}</p><small class="muted">${date}</small></span>${icon('chevronRight')}</button>`;
+      const e = energy(r), intake = D.intakeTotal(r);
+      const values=[r.weight !== null ? `${displayNumber(r.weight)} kg` : '',grip(r) !== null ? `握力 ${displayNumber(grip(r))} kg` : '',e.kcal != null ? `${energyTitle(e.source)} ${displayNumber(e.kcal)} kcal` : '',intake !== null ? `摄入 ${displayNumber(intake)} kcal` : '',r.fatigue !== null ? `疲劳 ${r.fatigue}/10` : ''].filter(Boolean);
+      return `<button type="button" class="history-row" data-history-date="${date}"><span class="history-date"><strong>${dateFrom(date).getDate()}</strong><small>${dateFrom(date).getMonth()+1} 月</small></span><span class="history-info"><strong>${escape(activityLabel(r) || '日常状态')}<span class="sr-only"> ${date}</span></strong><p>${escape(values.join(' · ') || r.notes || (r.duration !== null ? `训练 ${r.duration} 分钟` : '已记录'))}</p><small class="muted">${date}</small></span>${icon('chevronRight')}</button>`;
     }).join('') : `<div class="empty-state">${icon('calendar')}<h3>变化，从第一条记录开始</h3><p>记录体重、握力或今天的状态，<br>你的训练日历会慢慢长出来。</p><button type="button" class="button primary" data-action="go-today">记录今天</button></div>`;
     renderChart();
   }
   function renderChart() {
     const metric=$('#trend-metric').value, today=D.localDate(), start=shiftDate(today,1-trendRange);
     const points=Object.keys(db.records).sort().filter(date=>date>=start && date<=today).map(date=>({date,value:metricValue(db.records[date],metric)})).filter(p=>p.value!==null && p.value!==undefined);
-    const unit={weight:'kg',grip:'kg',activeEnergy:'kcal',intake:'kcal',fatigue:'/ 10'}[metric];
+    const unit={weight:'kg',grip:'kg',trainingEnergy:'kcal',activeEnergy:'kcal',intake:'kcal',fatigue:'/ 10',protein:'g',carbs:'g',fat:'g'}[metric];
     if (!points.length) { $('#trend-summary').innerHTML='';$('#trend-chart').innerHTML=`<div class="chart-empty">${icon('trend')}<p>这段时间还没有相关数据</p><small>保存记录后，这里会显示你的变化趋势。</small></div>`; return; }
     const latest=points[points.length-1], first=points[0],delta=Math.round((latest.value-first.value)*10)/10;
     $('#trend-summary').innerHTML=`<div><span class="trend-value">${displayNumber(latest.value)}<small>${unit}</small></span><p>${latest.date.slice(5).replace('-','/')} 最近一次</p></div><div><strong>${points.length>1 ? (delta>0?'+':'')+displayNumber(delta)+' '+unit : '—'}</strong><p>${points.length>1 ? '较区间首条记录' : '再记录一天即可对比'}</p></div><p>${points.length} 天有数据</p>`;
@@ -339,6 +401,34 @@
     return true;
   }
 
+  const typeControl = type => $('#training-types [data-type="' + type + '"]');
+  function workoutChanged() {
+    const {splits, workout:items} = workout.read();
+    const strength = typeControl('力量训练');
+    if (splits.length || items.length) {
+      typeControl('休息').setAttribute('aria-pressed','false');
+      if (strength.getAttribute('aria-pressed') !== 'true' && !$('#training-types [aria-pressed=true]')) {
+        strength.setAttribute('aria-pressed','true');
+        autoStrength = true;
+      }
+    } else if (autoStrength) {
+      strength.setAttribute('aria-pressed','false');
+      autoStrength = false;
+    }
+    markDirty();
+  }
+  const workout = window.FormWorkout.create({root:$('#workout-builder'), picker:$('#workout-picker'), getDB:()=>db, onChange:workoutChanged, confirmAction, toast, openExercise});
+  const calendar = window.FormCalendar.create({root:$('#training-calendar'),getDB:()=>db,edit:date=>navigate('today',date),energy});
+  window.FormHealth.create({
+    button:$('#read-health'), picker:$('#health-picker'), getDate:()=>selectedDate, toast,
+    apply(values) {
+      for (const key of ['duration','activeEnergy','avgHeartRate']) form.elements[key].value = values[key] ?? '';
+      energySource = values.activeEnergy == null ? null : '健康';
+      autoStrength = false;
+      $$('#training-types button').forEach(b => b.setAttribute('aria-pressed', String(values.trainingTypes.includes(b.dataset.type))));
+      markDirty();
+    }
+  });
   hydrateIcons();
   $('#record-date').max=D.localDate();
   $('#training-types').innerHTML=D.TRAINING_TYPES.map(type=>`<button type="button" class="type-chip" data-type="${type}" aria-pressed="false">${type}</button>`).join('');
@@ -350,13 +440,16 @@
   populateForm();
   navigate(location.hash.slice(1) || 'today');
 
-  form.addEventListener('input',markDirty);
+  form.addEventListener('input', event => {
+    if (event.target.name === 'activeEnergy') energySource = null;
+    markDirty();
+  });
   form.addEventListener('change',markDirty);
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     try {
       refreshDay();
-      const record=collectRecord();
+      const record=D.normalizeRecord(draft());
       if (!D.hasRecordData(record)) { showError('#form-error','先填写任意一项，再保存这一天。'); return; }
       const date=selectedDate, revision=recordRevision, baseline=recordBaseline;
       if (!await commitMutation(current=>({...current,records:{...current.records,[date]:record}}),{
@@ -371,6 +464,11 @@
   $('#training-types').addEventListener('click',event=>{
     const button=event.target.closest('[data-type]');if(!button)return;
     const selecting=button.getAttribute('aria-pressed')!=='true';
+    if (selecting && button.dataset.type === '休息') {
+      const state = workout.read();
+      if (state.splits.length || state.workout.length) { toast('请先移除训练动作并取消分化，再选择休息。'); return; }
+    }
+    if (button.dataset.type === '力量训练') autoStrength = false;
     if(selecting){if(button.dataset.type==='休息') $$('#training-types button').forEach(b=>b.setAttribute('aria-pressed','false'));else $('#training-types [data-type="休息"]').setAttribute('aria-pressed','false');}
     button.setAttribute('aria-pressed',String(selecting));markDirty();
   });
@@ -541,7 +639,7 @@
     if(snapshot(db)===before && !wasBlocked)return;
     if(dirty || exerciseDirty)showError('#storage-alert','已载入另一页面的更新；你的未保存内容仍保留。保存时如同一天或同一动作已被修改，会先请你确认，其他记录会保留。');
     else showError('#storage-alert','');
-    if(!dirty)populateForm();else renderOverview();
+    if(!dirty)populateForm();else {workout.refresh();renderOverview();}
     if($('#exercise-dialog').open && activeExerciseId && !exerciseDirty){
       const current=db.exercises.find(e=>e.id===activeExerciseId);
       if(current){
